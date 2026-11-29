@@ -4,6 +4,8 @@ import EventDetailPage from '@/components/EventDetailPage';
 import BookingLookupPage from '@/components/BookingLookupPage';
 import RegisterPage from '@/components/RegisterPage';
 import LoginPage from '@/components/LoginPage';
+import ForgotPasswordPage from '@/components/ForgotPasswordPage';
+import ResetPasswordPage from '@/components/ResetPasswordPage';
 import ProfilePage from '@/components/ProfilePage';
 import FeedbackPage from '@/components/FeedbackPage';
 import VersionBadge from '@/components/VersionBadge';
@@ -31,6 +33,8 @@ function App() {
         )}
         {route.name === 'register' && <RegisterPage />}
         {route.name === 'login' && <LoginPage />}
+        {route.name === 'forgot-password' && <ForgotPasswordPage />}
+        {route.name === 'reset-password' && <ResetPasswordPage />}
         {route.name === 'profile' && <ProfilePage />}
       </main>
 
