@@ -4,6 +4,8 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useSession } from '@/hooks/useSession';
 import { supabase } from '@/lib/supabase';
 
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { t, useI18n } from '@/i18n';
 interface SiteHeaderProps {
   activeRoute: Route['name'];
 }
@@ -25,6 +27,7 @@ const USER_ITEMS: NavItem[] = [{ label: 'My profile', href: '#/profile', route: 
 const ADMIN_ITEMS: NavItem[] = [{ label: 'Admin', href: '#/admin', route: 'admin' }];
 
 export default function SiteHeader({ activeRoute }: SiteHeaderProps) {
+  useI18n(); // re-render when the language changes
   const { session } = useSession();
   const isAdmin = useIsAdmin();
   const items = [...BASE_ITEMS, ...(session ? USER_ITEMS : GUEST_ITEMS), ...(session && isAdmin ? ADMIN_ITEMS : [])];
@@ -44,7 +47,7 @@ export default function SiteHeader({ activeRoute }: SiteHeaderProps) {
           <span className="font-display text-3xl font-bold text-cream">Kesh</span>
         </a>
 
-        <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main">
+        <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('Main')}>
           {items.map((item) => {
             const isActive = item.route === activeRoute;
             const style = isActive
@@ -59,7 +62,7 @@ export default function SiteHeader({ activeRoute }: SiteHeaderProps) {
                 aria-current={isActive ? 'page' : undefined}
                 className={`rounded-full px-3 py-2 text-sm transition sm:px-4 ${style}`}
               >
-                {item.label}
+                {t(item.label)}
               </a>
             );
           })}
@@ -70,9 +73,10 @@ export default function SiteHeader({ activeRoute }: SiteHeaderProps) {
               onClick={handleLogout}
               className="rounded-full px-3 py-2 text-sm text-cream-dim transition hover:bg-cream/10 hover:text-cream sm:px-4"
             >
-              Log out
+              {t('Log out')}
             </button>
           )}
+          <LanguageSwitcher />
         </nav>
       </div>
     </header>

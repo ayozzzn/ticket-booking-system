@@ -1,6 +1,7 @@
 import { Play } from 'lucide-react';
 import { useState } from 'react';
 import { getYouTubeId } from '@/lib/trailer';
+import { t, useI18n } from '@/i18n';
 
 interface TrailerPlayerProps {
   url: string | null | undefined;
@@ -8,6 +9,7 @@ interface TrailerPlayerProps {
 }
 
 export default function TrailerPlayer({ url, title }: TrailerPlayerProps) {
+  useI18n(); // re-render when the language changes
   const [playing, setPlaying] = useState(false);
   const id = getYouTubeId(url);
   if (!id) return null;
@@ -17,7 +19,7 @@ export default function TrailerPlayer({ url, title }: TrailerPlayerProps) {
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`}
-          title={`${title} trailer`}
+          title={t('{title} trailer', { title })}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           className="absolute inset-0 h-full w-full"
@@ -26,7 +28,7 @@ export default function TrailerPlayer({ url, title }: TrailerPlayerProps) {
         <button
           type="button"
           onClick={() => setPlaying(true)}
-          aria-label={`Play trailer for ${title}`}
+          aria-label={t('Play trailer for {title}', { title })}
           className="group absolute inset-0 h-full w-full"
         >
           <img

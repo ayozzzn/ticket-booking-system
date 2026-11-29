@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { dayKey, timeLabel } from '@/lib/calendar';
 import type { BookingReceipt, EventRecord, TicketTier } from '@/types/ticketing';
 
@@ -58,14 +59,21 @@ export function dayPartOf(iso: string): Exclude<DayPart, 'all'> {
 /** "2 × Adult, 1 × Child" */
 export function describeFares(receipt: Pick<BookingReceipt, 'fares'>): string | null {
   const lines = receipt.fares ?? [];
-  return lines.length ? lines.map((l) => `${l.quantity} × ${l.name}`).join(', ') : null;
+  return lines.length ? lines.map((l) => `${l.quantity} × ${t(l.name)}`).join(', ') : null;
 }
 
 /** "Hall 3 · IMAX" or the ticket type name for non-movie bookings. */
 export function sessionLabel(receipt: Pick<BookingReceipt, 'hall' | 'format' | 'tier_name'>): string {
-  const parts = [receipt.hall, receipt.format].filter(Boolean);
-  return parts.length ? parts.join(' · ') : receipt.tier_name;
+  const parts = [hallName(receipt.hall), receipt.format].filter(Boolean);
+  return parts.length ? parts.join(' · ') : t(receipt.tier_name);
 }
 
 export const formatDuration = (minutes?: number | null) =>
-  minutes ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : null;
+  minutes ? t('{h} h {m} min', { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, '0') }) : null;
+
+/** "Hall 3" -> "Зал 3" / "3-зал"; other hall names (IMAX, VIP) stay as they are. */
+export function hallName(hall?: string | null): string | null {
+  if (!hall) return null;
+  const m = /^Hall\s+(\w+)$/i.exec(hall.trim());
+  return m ? t('Hall {n}', { n: m[1] }) : hall;
+}

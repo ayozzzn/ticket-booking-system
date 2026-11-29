@@ -1,6 +1,7 @@
 import { Wifi } from 'lucide-react';
 import { cardBrand, onlyDigits } from '@/lib/cardUtils';
 
+import { t, useI18n } from '@/i18n';
 interface CardPreviewProps {
   number: string;
   holder: string;
@@ -13,14 +14,16 @@ interface CardPreviewProps {
 }
 
 function BrandMark({ brand }: { brand: ReturnType<typeof cardBrand> }) {
-  if (brand === 'visa') return <span className="font-display text-3xl font-bold italic tracking-wide text-cream">VISA</span>;
+  useI18n(); // re-render when the language changes
+  if (brand === 'visa') return <span className="font-display text-3xl font-bold italic tracking-wide text-cream">{t('VISA')}</span>;
   if (brand === 'mastercard')
-    return <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-cream">Mastercard</span>;
-  return <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-cream/60">Bank card</span>;
+    return <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-cream">{t('Mastercard')}</span>;
+  return <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-cream/60">{t('Bank card')}</span>;
 }
 
 /** The card that follows what the customer types. Flips over while typing the CVC. */
 export default function CardPreview({ number, holder, expiry, cvc, flipped, shake }: CardPreviewProps) {
+  useI18n(); // re-render when the language changes
   const digits = onlyDigits(number);
   const brand = cardBrand(digits);
   const shown = digits.padEnd(16, '•').slice(0, Math.max(16, digits.length));
@@ -61,12 +64,12 @@ export default function CardPreview({ number, holder, expiry, cvc, flipped, shak
 
           <div className="relative mt-6 flex items-end justify-between gap-4 text-xs">
             <div className="min-w-0">
-              <p className="text-[9px] uppercase tracking-[0.2em] text-cream/55">Card holder</p>
-              <p className="mt-1 truncate font-medium uppercase tracking-wider">{holder || 'Your name'}</p>
+              <p className="text-[9px] uppercase tracking-[0.2em] text-cream/55">{t('Card holder')}</p>
+              <p className="mt-1 truncate font-medium uppercase tracking-wider">{holder || t('Your name')}</p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-[9px] uppercase tracking-[0.2em] text-cream/55">Expires</p>
-              <p className="mt-1 font-mono tracking-wider">{expiry || 'MM/YY'}</p>
+              <p className="text-[9px] uppercase tracking-[0.2em] text-cream/55">{t('Expires')}</p>
+              <p className="mt-1 font-mono tracking-wider">{expiry || t('MM/YY')}</p>
             </div>
           </div>
         </div>
@@ -81,7 +84,7 @@ export default function CardPreview({ number, holder, expiry, cvc, flipped, shak
             </span>
           </div>
           <p className="mx-5 mt-4 text-[10px] leading-snug text-cream/60">
-            The 3 digits on the back of your card. Kesh never stores your card number.
+            {t('The 3 digits on the back of your card. Kesh never stores your card number.')}
           </p>
         </div>
       </div>

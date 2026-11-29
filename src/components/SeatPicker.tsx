@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchTierSeats } from '@/lib/bookingApi';
 import type { Seat, TicketTier } from '@/types/ticketing';
 
+import { t, tp, useI18n } from '@/i18n';
 interface SeatPickerProps {
   tier: TicketTier;
   /** How many seats the customer may pick in total. */
@@ -16,6 +17,7 @@ interface SeatPickerProps {
 const seatLabel = (seat: Seat) => `${seat.row}${seat.seat}`;
 
 export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, reloadKey = 0 }: SeatPickerProps) {
+  useI18n(); // re-render when the language changes
   const [seats, setSeats] = useState<Seat[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
@@ -43,7 +45,7 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
       })
       .catch((err) => {
         if (cancelled) return;
-        setErrorMessage(err instanceof Error ? err.message : 'We could not load the seat map.');
+        setErrorMessage(err instanceof Error ? err.message : t('We could not load the seat map.'));
         setStatus('error');
       });
 
@@ -86,7 +88,7 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
         className="flex items-center justify-center gap-3 rounded-2xl bg-white/60 py-16 text-wine-900/70 ring-1 ring-wine-900/15"
       >
         <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-        Loading seat map...
+        {t('Loading seat map...')}
       </div>
     );
   }
@@ -104,7 +106,7 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
           onClick={() => setManualReload((n) => n + 1)}
           className="rounded-full bg-crimson px-4 py-2 font-medium text-cream transition hover:bg-crimson-bright"
         >
-          Try again
+          {t('Try again')}
         </button>
       </div>
     );
@@ -120,9 +122,9 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-medium text-wine-900">Choose your seats</p>
+          <p className="font-medium text-wine-900">{t('Choose your seats')}</p>
           <p className="text-sm text-wine-900/70">
-            Up to {maxSeats} {maxSeats === 1 ? 'seat' : 'seats'} · {freeCount} free
+            {tp(maxSeats, 'Up to {n} seat · {free} free', 'Up to {n} seats · {free} free', { free: freeCount })}
           </p>
         </div>
         <button
@@ -131,16 +133,16 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
           className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-wine-900/75 ring-1 ring-wine-900/25 transition hover:bg-wine-900/10 hover:text-wine-900"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          Refresh
+          {t('Refresh')}
         </button>
       </div>
 
       <div className="rounded-2xl bg-white/60 p-4 ring-1 ring-wine-900/15">
         <div className="mx-auto mb-4 max-w-xs rounded-b-2xl bg-wine-900 py-1.5 text-center text-xs font-medium tracking-wide text-cream">
-          Stage
+          {t('Stage')}
         </div>
 
-        <div className="max-h-72 overflow-auto" role="group" aria-label={`${tier.name} seat map`}>
+        <div className="max-h-72 overflow-auto" role="group" aria-label={t('Seat map')}>
           <div className="mx-auto w-fit space-y-1.5">
             {rows.map((row) => (
               <div key={row.label} className="flex items-center gap-1.5">
@@ -163,7 +165,7 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
                         type="button"
                         disabled={seat.taken || blockedByLimit}
                         aria-pressed={selected}
-                        aria-label={`Row ${seat.row}, seat ${seat.seat}${seat.taken ? ', taken' : ''}`}
+                        aria-label={`${t('Row {row}, seat {seat}', { row: seat.row, seat: seat.seat })}${seat.taken ? t(', taken') : ''}`}
                         onClick={() => toggle(seat)}
                         className={`h-7 w-7 rounded-md text-[11px] font-medium tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson ${stateClass}`}
                       >
@@ -181,15 +183,15 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
         <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-wine-900/70">
           <li className="flex items-center gap-2">
             <span className="h-4 w-4 rounded bg-white ring-1 ring-wine-900/25" aria-hidden="true" />
-            Free
+            {t('Free')}
           </li>
           <li className="flex items-center gap-2">
             <span className="h-4 w-4 rounded bg-crimson" aria-hidden="true" />
-            Your choice
+            {t('Your choice')}
           </li>
           <li className="flex items-center gap-2">
             <span className="h-4 w-4 rounded bg-wine-900/15" aria-hidden="true" />
-            Taken
+            {t('Taken')}
           </li>
         </ul>
       </div>
@@ -199,13 +201,13 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
         aria-live="polite"
       >
         <div className="min-w-0">
-          <p className="text-sm text-wine-900/65">Your seats</p>
+          <p className="text-sm text-wine-900/65">{t('Your seats')}</p>
           <p className="mt-0.5 break-words font-medium text-wine-900">
-            {selectedSeats.length > 0 ? selectedSeats.map(seatLabel).join(', ') : 'None selected yet'}
+            {selectedSeats.length > 0 ? selectedSeats.map(seatLabel).join(', ') : t('None selected yet')}
           </p>
           {atLimit && (
             <p className="mt-1 text-xs text-amber-800">
-              You have reached the limit of {maxSeats}. Click a chosen seat to free it.
+              {t('You have reached the limit of {maxSeats}. Click a chosen seat to free it.', { maxSeats: maxSeats })}
             </p>
           )}
         </div>
@@ -215,7 +217,7 @@ export default function SeatPicker({ tier, maxSeats, selectedIds, onChange, relo
             onClick={() => onChange([])}
             className="shrink-0 text-sm font-medium text-crimson underline"
           >
-            Clear
+            {t('Clear')}
           </button>
         )}
       </div>

@@ -1,3 +1,5 @@
+import { intlLocale } from '@/i18n';
+import { dayKey, formatDay } from '@/lib/calendar';
 const priceFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -18,18 +20,13 @@ export function formatKzt(amount: number): string {
   return kztFormatter.format(amount).replace(/\u00a0/g, '\u202f');
 }
 
+/** "Sat, 28 Nov 2026" / "Сб, 28 нояб. 2026 г." / "Сб, 28 қар. 2026" (Almaty date). */
 export function formatEventDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'Asia/Almaty',
-  });
+  return formatDay(dayKey(iso), 'medium');
 }
 
 export function formatEventTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', {
+  return new Date(iso).toLocaleTimeString(intlLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

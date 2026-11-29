@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
+import { t, translateError, useI18n } from '@/i18n';
 const inputClass =
   'w-full rounded-xl border border-wine-900/25 bg-white px-4 py-3 text-wine-900 placeholder:text-wine-900/40 outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson/15';
 
 export default function LoginPage() {
+  useI18n(); // re-render when the language changes
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -31,11 +33,11 @@ export default function LoginPage() {
       const msg = error.message.toLowerCase();
       if (msg.includes('email not confirmed')) {
         setNeedsConfirm(true);
-        setError('Your email is not confirmed yet. Open the link in the email we sent you.');
+        setError(t('Your email is not confirmed yet. Open the link in the email we sent you.'));
       } else if (msg.includes('invalid login credentials')) {
-        setError('Wrong email or password.');
+        setError(t('Wrong email or password.'));
       } else {
-        setError(error.message);
+        setError(translateError(error.message));
       }
       return;
     }
@@ -52,16 +54,16 @@ export default function LoginPage() {
       options: { emailRedirectTo: window.location.origin },
     });
     if (error) {
-      setError(error.message);
+      setError(translateError(error.message));
       return;
     }
-    setInfo('Confirmation email sent. Check your inbox and the spam folder.');
+    setInfo(t('Confirmation email sent. Check your inbox and the spam folder.'));
   }
 
   return (
     <div className="mx-auto max-w-md px-4 py-14">
-      <h1 className="font-display text-5xl font-bold leading-tight text-gold">Log in</h1>
-      <p className="mt-4 text-cream-dim">Log in to see your tickets and manage your bookings.</p>
+      <h1 className="font-display text-5xl font-bold leading-tight text-gold">{t('Log in')}</h1>
+      <p className="mt-4 text-cream-dim">{t('Log in to see your tickets and manage your bookings.')}</p>
 
       <form
         onSubmit={handleSubmit}
@@ -69,14 +71,14 @@ export default function LoginPage() {
       >
         <div>
           <label htmlFor="login-email" className="mb-1.5 block text-sm font-medium text-wine-900">
-            Email
+            {t('Email')}
           </label>
           <input
             id="login-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t('you@example.com')}
             autoComplete="email"
             required
             className={inputClass}
@@ -85,7 +87,7 @@ export default function LoginPage() {
 
         <div>
           <label htmlFor="login-password" className="mb-1.5 block text-sm font-medium text-wine-900">
-            Password
+            {t('Password')}
           </label>
           <div className="relative">
             <input
@@ -102,7 +104,7 @@ export default function LoginPage() {
               onClick={() => setShowPassword((v) => !v)}
               className="absolute inset-y-0 right-0 px-4 text-sm font-medium text-wine-900/60 hover:text-crimson"
             >
-              {showPassword ? 'Hide' : 'Show'}
+              {showPassword ? t('Hide') : t('Show')}
             </button>
           </div>
         </div>
@@ -119,7 +121,7 @@ export default function LoginPage() {
         )}
         {needsConfirm && (
           <button type="button" onClick={handleResend} className="text-sm font-medium text-crimson underline">
-            Send the confirmation email again
+            {t('Send the confirmation email again')}
           </button>
         )}
 
@@ -128,20 +130,20 @@ export default function LoginPage() {
           disabled={loading}
           className="w-full rounded-full bg-crimson py-3.5 font-semibold text-cream transition hover:bg-crimson-bright disabled:opacity-60"
         >
-          {loading ? 'Please wait...' : 'Log in'}
+          {loading ? t('Please wait...') : t('Log in')}
         </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-cream-dim">
-        No account?{' '}
+        {t('No account?{value}', { value: ' ' })}
         <a href="#/register" className="font-medium text-gold underline">
-          Sign up
+          {t('Sign up')}
         </a>
       </p>
       <p className="mt-3 text-center text-sm text-cream-dim">
-        Bought a ticket without an account?{' '}
+        {t('Bought a ticket without an account?{value}', { value: ' ' })}
         <a href="#/bookings" className="font-medium text-gold underline">
-          Find it by booking code
+          {t('Find it by booking code')}
         </a>
       </p>
     </div>

@@ -8,6 +8,7 @@ import { formatKzt } from '@/lib/format';
 import { submitCard, submitOtp, type Owner, type PaymentConfig } from '@/lib/paymentApi';
 import type { BookingReceipt, PaymentInfo } from '@/types/ticketing';
 
+import { t as tr, useI18n } from '@/i18n';
 interface CardPaymentProps {
   payment: PaymentInfo;
   owner: Owner;
@@ -27,6 +28,7 @@ const okRing = 'border-wine-900/25 focus:border-crimson focus:ring-crimson/15';
 const badRing = 'border-red-400 focus:border-red-500 focus:ring-red-500/15';
 
 export default function CardPayment({ payment, owner, config, disabled, previousFailure, onPaid, onDeclined }: CardPaymentProps) {
+  useI18n(); // re-render when the language changes
   const [number, setNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvc, setCvc] = useState('');
@@ -52,10 +54,10 @@ export default function CardPayment({ payment, owner, config, disabled, previous
   const digits = onlyDigits(number);
   const brand = cardBrand(digits);
   const problems = {
-    number: digits.length < 13 || !luhnOk(digits) ? 'Check the card number.' : '',
-    expiry: !expiryValid(expiry) ? 'Use the date on the card, as MM/YY.' : '',
-    cvc: !/^\d{3}$/.test(cvc) ? '3 digits.' : '',
-    holder: !/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(holder.trim()) ? 'Name as on the card, Latin letters.' : '',
+    number: digits.length < 13 || !luhnOk(digits) ? tr('Check the card number.') : '',
+    expiry: !expiryValid(expiry) ? tr('Use the date on the card, as MM/YY.') : '',
+    cvc: !/^\d{3}$/.test(cvc) ? tr('3 digits.') : '',
+    holder: !/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(holder.trim()) ? tr('Name as on the card, Latin letters.') : '',
   };
   const formOk = !problems.number && !problems.expiry && !problems.cvc && !problems.holder;
   const showProblem = (k: keyof typeof problems) => (touched[k] ? problems[k] : '');
@@ -86,7 +88,7 @@ export default function CardPayment({ payment, owner, config, disabled, previous
       else if (result.next === '3ds') setStep('3ds');
       else onDeclined(result.payment.failure_reason ?? 'The bank declined this card.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'We could not process the card.');
+      setError(err instanceof Error ? err.message : tr('We could not process the card.'));
       setShakeKey((k) => k + 1);
     } finally {
       setSubmitting(false);
@@ -121,7 +123,7 @@ export default function CardPayment({ payment, owner, config, disabled, previous
             aria-expanded={showTest}
             className="flex w-full items-center justify-between gap-2 text-left font-medium"
           >
-            <span>Test mode: {config.testCards.length} test cards, tap to {showTest ? 'hide' : 'show'}</span>
+            <span>{showTest ? tr('Test mode: {count} test cards, tap to hide', { count: config.testCards.length }) : tr('Test mode: {count} test cards, tap to show', { count: config.testCards.length })}</span>
             <ChevronDown className={`h-4 w-4 shrink-0 transition ${showTest ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {showTest && (
@@ -134,19 +136,19 @@ export default function CardPayment({ payment, owner, config, disabled, previous
                     className="w-full rounded-xl bg-white/80 px-3 py-2 text-left text-xs ring-1 ring-amber-200 transition hover:bg-white hover:ring-amber-400"
                   >
                     <span className="block font-mono tracking-wider">{formatCardNumber(c.number)}</span>
-                    <span className="text-amber-900/80">{c.label}</span>
+                    <span className="text-amber-900/80">{tr(c.label)}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-amber-900/70">Real cards are not accepted in test mode.</p>
+          <p className="mt-2 text-xs text-amber-900/70">{tr('Real cards are not accepted in test mode.')}</p>
         </div>
       )}
 
       <div className="space-y-4">
         <div>
-          <label htmlFor="card-number" className="mb-1.5 block text-sm font-medium text-wine-900">Card number</label>
+          <label htmlFor="card-number" className="mb-1.5 block text-sm font-medium text-wine-900">{tr('Card number')}</label>
           <div className="relative">
             <input
               id="card-number"
@@ -162,23 +164,23 @@ export default function CardPayment({ payment, owner, config, disabled, previous
               className={`${inputBase} pr-12 ${showProblem('number') ? badRing : okRing}`}
             />
             {digits.length >= 13 && luhnOk(digits) && (
-              <CheckCircle2 className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 animate-fade-up text-emerald-600" aria-label="Valid card number" />
+              <CheckCircle2 className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 animate-fade-up text-emerald-600" aria-label={tr('Valid card number')} />
             )}
           </div>
           {showProblem('number') && <p className="mt-1 text-xs text-red-700">{showProblem('number')}</p>}
           {brand !== 'card' && !showProblem('number') && (
-            <p className="mt-1 text-xs text-wine-900/60">{brand === 'visa' ? 'Visa' : 'Mastercard'} detected</p>
+            <p className="mt-1 text-xs text-wine-900/60">{tr('{brand} detected', { brand: brand === 'visa' ? 'Visa' : 'Mastercard' })}</p>
           )}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="card-expiry" className="mb-1.5 block text-sm font-medium text-wine-900">Expires</label>
+            <label htmlFor="card-expiry" className="mb-1.5 block text-sm font-medium text-wine-900">{tr('Expires')}</label>
             <input
               id="card-expiry"
               inputMode="numeric"
               autoComplete="cc-exp"
-              placeholder="MM/YY"
+              placeholder={tr('MM/YY')}
               value={expiry}
               disabled={submitting || disabled}
               onChange={(e) => setExpiry(formatExpiry(e.target.value, expiry))}
@@ -190,7 +192,7 @@ export default function CardPayment({ payment, owner, config, disabled, previous
             {showProblem('expiry') && <p className="mt-1 text-xs text-red-700">{showProblem('expiry')}</p>}
           </div>
           <div>
-            <label htmlFor="card-cvc" className="mb-1.5 block text-sm font-medium text-wine-900">CVC</label>
+            <label htmlFor="card-cvc" className="mb-1.5 block text-sm font-medium text-wine-900">{tr('CVC')}</label>
             <input
               id="card-cvc"
               inputMode="numeric"
@@ -211,11 +213,11 @@ export default function CardPayment({ payment, owner, config, disabled, previous
         </div>
 
         <div>
-          <label htmlFor="card-holder" className="mb-1.5 block text-sm font-medium text-wine-900">Name on card</label>
+          <label htmlFor="card-holder" className="mb-1.5 block text-sm font-medium text-wine-900">{tr('Name on card')}</label>
           <input
             id="card-holder"
             autoComplete="cc-name"
-            placeholder="ALEX MORGAN"
+            placeholder={tr('ALEX MORGAN')}
             value={holder}
             disabled={submitting || disabled}
             onChange={(e) => setHolder(e.target.value.toUpperCase().slice(0, 60))}
@@ -241,11 +243,11 @@ export default function CardPayment({ payment, owner, config, disabled, previous
         className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-crimson py-3.5 font-semibold text-cream shadow-sm transition hover:bg-crimson-bright hover:shadow-md disabled:cursor-wait disabled:opacity-70"
       >
         {submitting || disabled ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Lock className="h-4 w-4" aria-hidden="true" />}
-        {submitting ? 'Contacting your bank...' : `Pay ${formatKzt(payment.amount_kzt)}`}
+        {submitting ? tr('Contacting your bank...') : tr('Pay {amount}', { amount: formatKzt(payment.amount_kzt) })}
       </button>
       <p className="flex items-center justify-center gap-2 text-center text-xs text-wine-900/60">
         <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-        Protected by 3-D Secure. We only keep the last 4 digits of your card.
+        {tr('Protected by 3-D Secure. We only keep the last 4 digits of your card.')}
       </p>
     </form>
   );
@@ -264,6 +266,7 @@ interface OtpStepProps {
 }
 
 function OtpStep({ payment, owner, last4, testOtp, onPaid, onDeclined, onBack }: OtpStepProps) {
+  useI18n(); // re-render when the language changes
   const [code, setCode] = useState<string[]>(['', '', '', '', '', '']);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -282,7 +285,7 @@ function OtpStep({ payment, owner, last4, testOtp, onPaid, onDeclined, onBack }:
       if (result.next === 'done') onPaid(result.receipt);
       else onDeclined(result.payment.failure_reason ?? 'The payment was declined.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'We could not check the code.');
+      setError(err instanceof Error ? err.message : tr('We could not check the code.'));
       setCode(['', '', '', '', '', '']);
       setShakeKey((k) => k + 1);
       window.setTimeout(() => refs.current[0]?.focus(), 50);
@@ -327,10 +330,9 @@ function OtpStep({ payment, owner, last4, testOtp, onPaid, onDeclined, onBack }:
         <MessageSquareText className="h-8 w-8" aria-hidden="true" />
       </div>
       <div>
-        <h3 className="font-display text-3xl font-bold text-wine-900">Confirm with your bank</h3>
+        <h3 className="font-display text-3xl font-bold text-wine-900">{tr('Confirm with your bank')}</h3>
         <p className="mt-2 text-sm text-wine-900/70">
-          We asked your bank to send an SMS code for the card ending <span className="font-mono font-semibold">{last4}</span>.
-          Enter the 6 digits below.
+          {tr('We asked your bank to send an SMS code for the card ending')}{' '}<span className="font-mono font-semibold">{last4}</span>{tr('. Enter the 6 digits below.')}
         </p>
       </div>
 
@@ -342,7 +344,7 @@ function OtpStep({ payment, owner, last4, testOtp, onPaid, onDeclined, onBack }:
             value={digit}
             inputMode="numeric"
             autoComplete={i === 0 ? 'one-time-code' : 'off'}
-            aria-label={`Digit ${i + 1} of 6`}
+            aria-label={tr('Digit {n} of 6', { n: i + 1 })}
             maxLength={6}
             disabled={submitting}
             onChange={(e) => setDigit(i, e.target.value)}
@@ -359,7 +361,7 @@ function OtpStep({ payment, owner, last4, testOtp, onPaid, onDeclined, onBack }:
       {submitting && (
         <p className="flex items-center justify-center gap-2 text-sm text-wine-900/70" role="status">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Checking the code...
+          {tr('Checking the code...')}
         </p>
       )}
       {error && (
@@ -376,13 +378,13 @@ function OtpStep({ payment, owner, last4, testOtp, onPaid, onDeclined, onBack }:
           disabled={submitting}
           className="mx-auto block rounded-xl bg-amber-50 px-4 py-2 text-xs text-amber-950 ring-1 ring-amber-200 transition hover:bg-amber-100"
         >
-          Test mode: the code is <span className="font-mono font-semibold tracking-widest">{testOtp}</span> (tap to fill)
+          {tr('Test mode: the code is')}{' '}<span className="font-mono font-semibold tracking-widest">{testOtp}</span>{' '}{tr('(tap to fill)')}
         </button>
       )}
 
       <div className="flex items-center justify-center gap-4 text-sm text-wine-900/70">
         <button type="button" onClick={onBack} disabled={submitting} className="font-medium text-crimson underline disabled:opacity-50">
-          Change card
+          {tr('Change card')}
         </button>
       </div>
     </div>

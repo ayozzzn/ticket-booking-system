@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/apiClient';
+import { apiRequest, errorKey } from '@/lib/apiClient';
 import type { BookingReceipt, EventRecord, Seat } from '@/types/ticketing';
 
 const EVENT_SELECT = '*, ticket_tiers(*)';
@@ -20,7 +20,7 @@ export async function fetchEvent(eventId: string): Promise<EventRecord | null> {
     const data = await apiRequest<EventRecord>(`/api/events/${encodeURIComponent(eventId)}`);
     return sortEvent(data);
   } catch (error) {
-    if (error instanceof Error && error.message === 'Event not found') return null;
+    if (errorKey(error) === 'Event not found') return null;
     throw error;
   }
 }
@@ -87,7 +87,7 @@ export async function fetchBooking(code: string, email: string): Promise<Booking
       method: 'POST', body: JSON.stringify({ code, email }),
     });
   } catch (error) {
-    if (error instanceof Error && error.message === 'Booking not found') return null;
+    if (errorKey(error) === 'Booking not found') return null;
     throw error;
   }
   if (!isBookingReceipt(data)) throw new Error('Invalid booking response from backend.');

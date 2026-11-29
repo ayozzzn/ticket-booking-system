@@ -10,7 +10,9 @@ import VersionBadge from '@/components/VersionBadge';
 import { useRoute } from '@/hooks/useRoute';
 import AdminPanel from '@/components/admin/AdminPanel';
 
+import { t, useI18n } from '@/i18n';
 function App() {
+  useI18n(); // re-render when the language changes
   const route = useRoute();
 
   return (
@@ -34,11 +36,11 @@ function App() {
 
       <footer className="mt-16 border-t border-gold/20 bg-wine-950 text-cream-dim">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm sm:flex-row sm:px-6 lg:px-8">
-          <span className="font-display text-2xl font-bold text-cream">Kesh</span>
+          <span className="font-display text-2xl font-bold text-cream">{t('Kesh')}</span>
           <span className="text-center">
-            Tickets are held for 10 minutes while you pay.{' '}
+            {t('Tickets are held for 10 minutes while you pay.{value}', { value: ' ' })}
             <a href="#/bookings" className="font-semibold text-cream underline underline-offset-2 hover:text-gold">
-              Bought without an account? Find your booking
+              {t('Bought without an account? Find your booking')}
             </a>
           </span>
           <VersionBadge />

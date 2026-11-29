@@ -1,11 +1,12 @@
 import { Clock3, Film, MapPin, Ticket } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { centsToKzt, useExchangeRate } from '@/hooks/useExchangeRate';
-import { dayKey, timeLabel } from '@/lib/calendar';
+import { dayKey, formatDay, shortWeekday, timeLabel } from '@/lib/calendar';
 import { formatKzt, ticketsRemaining } from '@/lib/format';
-import { DAY_PARTS, dayPartOf, minFareKzt, upcomingSessions, type DayPart, type Session } from '@/lib/sessions';
+import { DAY_PARTS, dayPartOf, hallName, minFareKzt, upcomingSessions, type DayPart, type Session } from '@/lib/sessions';
 import type { EventRecord } from '@/types/ticketing';
 
+import { t, tp, useI18n } from '@/i18n';
 interface Props {
   event: EventRecord;
   onPick: (session: Session) => void;
@@ -14,17 +15,17 @@ interface Props {
 type SortMode = 'cinema' | 'time';
 
 const shortDay = (key: string, today: string, tomorrow: string) => {
-  if (key === today) return { top: 'Today', bottom: '' };
-  if (key === tomorrow) return { top: 'Tomorrow', bottom: '' };
-  const d = new Date(`${key}T12:00:00Z`);
+  if (key === today) return { top: t('Today'), bottom: '' };
+  if (key === tomorrow) return { top: t('Tomorrow'), bottom: '' };
   return {
-    top: d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }),
-    bottom: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+    top: shortWeekday(key),
+    bottom: formatDay(key, 'short'),
   };
 };
 
 /** kino.kz-style showtimes: pick a day, filter by cinema / time of day / format, sort by cinema or by time. */
 export default function ShowtimesSection({ event, onPick }: Props) {
+  useI18n(); // re-render when the language changes
   const rate = useExchangeRate();
   const sessions = useMemo(() => upcomingSessions(event), [event]);
   const days = useMemo(() => Array.from(new Set(sessions.map((s) => dayKey(s.starts_at)))), [sessions]);
@@ -67,15 +68,15 @@ export default function ShowtimesSection({ event, onPick }: Props) {
 
   const priceFrom = (s: Session) => {
     const kzt = minFareKzt(s) ?? (rate ? centsToKzt(s.price_cents, rate) : null);
-    return kzt === null ? '' : kzt === 0 ? 'Free' : `from ${formatKzt(kzt)}`;
+    return kzt === null ? '' : kzt === 0 ? t('Free') : t('from {price}', { price: formatKzt(kzt) });
   };
 
   if (sessions.length === 0) {
     return (
       <div className="mt-8 rounded-3xl border border-dashed border-gold/40 p-10 text-center">
         <Film className="mx-auto h-9 w-9 text-gold" aria-hidden="true" />
-        <p className="mt-3 font-display text-2xl font-bold text-cream">No upcoming sessions</p>
-        <p className="mt-1 text-cream-dim">New sessions appear here as soon as cinemas add them.</p>
+        <p className="mt-3 font-display text-2xl font-bold text-cream">{t('No upcoming sessions')}</p>
+        <p className="mt-1 text-cream-dim">{t('New sessions appear here as soon as cinemas add them.')}</p>
       </div>
     );
   }
@@ -88,7 +89,7 @@ export default function ShowtimesSection({ event, onPick }: Props) {
   return (
     <div className="mt-8">
       {/* Days */}
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none]" role="group" aria-label="Choose a day">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none]" role="group" aria-label={t('Choose a day')}>
         {days.map((key) => {
           const label = shortDay(key, today, tomorrow);
           const active = key === activeDay;
@@ -112,31 +113,31 @@ export default function ShowtimesSection({ event, onPick }: Props) {
       {/* Filters */}
       <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-cream/5 p-4 ring-1 ring-gold/15 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="cinema-filter">Cinema</label>
+          <label className="sr-only" htmlFor="cinema-filter">{t('Cinema')}</label>
           <select
             id="cinema-filter"
             value={cinemaId}
             onChange={(e) => setCinemaId(e.target.value)}
             className="rounded-full bg-cream px-4 py-2 text-sm font-semibold text-wine-900 focus:outline-none focus:ring-2 focus:ring-gold"
           >
-            <option value="all">All cinemas ({cinemas.length})</option>
+            <option value="all">{t('All cinemas ({length})', { length: cinemas.length })}</option>
             {cinemas.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
           {DAY_PARTS.map((p) => (
-            <button key={p.id} type="button" aria-pressed={part === p.id} title={p.hint} onClick={() => setPart(p.id)} className={chip(part === p.id)}>
-              {p.label}
+            <button key={p.id} type="button" aria-pressed={part === p.id} title={t(p.hint)} onClick={() => setPart(p.id)} className={chip(part === p.id)}>
+              {t(p.label)}
             </button>
           ))}
           {formats.length > 1 &&
             ['all', ...formats].map((f) => (
               <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)} className={chip(format === f)}>
-                {f === 'all' ? 'All formats' : f}
+                {f === 'all' ? t('All formats') : f}
               </button>
             ))}
         </div>
-        <div className="flex shrink-0 rounded-full bg-wine-950/60 p-1 ring-1 ring-gold/20" role="group" aria-label="Sort sessions">
+        <div className="flex shrink-0 rounded-full bg-wine-950/60 p-1 ring-1 ring-gold/20" role="group" aria-label={t('Sort sessions')}>
           {(['cinema', 'time'] as const).map((m) => (
             <button
               key={m}
@@ -145,7 +146,7 @@ export default function ShowtimesSection({ event, onPick }: Props) {
               onClick={() => setSort(m)}
               className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${sort === m ? 'bg-crimson text-cream' : 'text-cream-dim hover:text-cream'}`}
             >
-              {m === 'cinema' ? 'By cinema' : 'By time'}
+              {m === 'cinema' ? t('By cinema') : t('By time')}
             </button>
           ))}
         </div>
@@ -153,13 +154,13 @@ export default function ShowtimesSection({ event, onPick }: Props) {
 
       {visible.length === 0 ? (
         <div className="mt-6 rounded-3xl border border-dashed border-gold/40 p-8 text-center">
-          <p className="font-display text-xl font-bold text-cream">No sessions match these filters</p>
+          <p className="font-display text-xl font-bold text-cream">{t('No sessions match these filters')}</p>
           <button
             type="button"
             onClick={() => { setCinemaId('all'); setPart('all'); setFormat('all'); }}
             className="mt-4 rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold text-cream transition hover:bg-crimson-bright"
           >
-            Show all sessions
+            {t('Show all sessions')}
           </button>
         </div>
       ) : sort === 'cinema' ? (
@@ -169,7 +170,7 @@ export default function ShowtimesSection({ event, onPick }: Props) {
             return (
               <li key={id} className="rounded-2xl bg-cream p-5 text-wine-900 shadow-xl shadow-black/40 sm:p-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-display text-xl font-bold">{cinema?.name ?? 'Cinema'}</h3>
+                  <h3 className="font-display text-xl font-bold">{cinema?.name ?? t('Cinema')}</h3>
                   {cinema?.address && (
                     <p className="flex items-center gap-1.5 text-sm text-wine-900/65">
                       <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -195,7 +196,7 @@ export default function ShowtimesSection({ event, onPick }: Props) {
                 <span className="w-16 font-display text-2xl font-bold tabular-nums">{timeLabel(s.starts_at)}</span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{s.cinema?.name}</p>
-                  <p className="text-sm text-wine-900/65">{[s.hall, s.format || '2D', s.language].filter(Boolean).join(' · ')}</p>
+                  <p className="text-sm text-wine-900/65">{[hallName(s.hall), s.format || '2D', s.language].filter(Boolean).join(' · ')}</p>
                 </div>
                 <span className="text-sm font-semibold text-wine-900/80">{priceFrom(s)}</span>
                 <button
@@ -205,7 +206,7 @@ export default function ShowtimesSection({ event, onPick }: Props) {
                   className="flex items-center gap-2 rounded-full bg-crimson px-5 py-2 text-sm font-semibold text-cream transition hover:bg-crimson-bright disabled:cursor-not-allowed disabled:bg-wine-900/15 disabled:text-wine-900/50"
                 >
                   <Ticket className="h-4 w-4" aria-hidden="true" />
-                  {left === 0 ? 'Sold out' : 'Buy'}
+                  {left === 0 ? t('Sold out') : t('Buy')}
                 </button>
               </li>
             );
@@ -217,6 +218,7 @@ export default function ShowtimesSection({ event, onPick }: Props) {
 }
 
 function SessionButton({ session, price, onPick }: { session: Session; price: string; onPick: (s: Session) => void }) {
+  useI18n(); // re-render when the language changes
   const left = ticketsRemaining(session);
   const soldOut = left === 0;
   const low = !soldOut && left <= 10;
@@ -232,9 +234,9 @@ function SessionButton({ session, price, onPick }: { session: Session; price: st
         {timeLabel(session.starts_at)}
       </span>
       <span className="mt-0.5 text-xs font-semibold opacity-75">
-        {[session.format || '2D', session.language, session.hall].filter(Boolean).join(' · ')}
+        {[session.format || '2D', session.language, hallName(session.hall)].filter(Boolean).join(' · ')}
       </span>
-      <span className="mt-1 text-xs">{soldOut ? 'Sold out' : low ? `${left} seats left` : price}</span>
+      <span className="mt-1 text-xs">{soldOut ? t('Sold out') : low ? tp(left, '{n} seat left', '{n} seats left') : price}</span>
     </button>
   );
 }

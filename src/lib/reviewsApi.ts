@@ -1,3 +1,5 @@
+import { t, tp } from '@/i18n';
+import { dayKey, formatDay } from '@/lib/calendar';
 import { apiRequest } from '@/lib/apiClient';
 import type { EventReview, EventReviewsData, ReviewMood, ReviewReaction } from '@/types/ticketing';
 
@@ -38,9 +40,9 @@ export const toggleReviewReaction = (reviewId: string, emoji: ReviewReaction) =>
 /** "just now", "5 min ago", "3 days ago", or a date for older reviews. */
 export function timeAgo(iso: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 86_400 * 7) return `${Math.floor(s / 86_400)} ${Math.floor(s / 86_400) === 1 ? 'day' : 'days'} ago`;
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Almaty' });
+  if (s < 60) return t('just now');
+  if (s < 3600) return t('{n} min ago', { n: Math.floor(s / 60) });
+  if (s < 86_400) return t('{n} h ago', { n: Math.floor(s / 3600) });
+  if (s < 86_400 * 7) return tp(Math.floor(s / 86_400), '{n} day ago', '{n} days ago');
+  return formatDay(dayKey(iso), 'year');
 }

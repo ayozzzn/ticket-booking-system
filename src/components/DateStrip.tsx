@@ -1,10 +1,10 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useRef } from 'react';
-import { addMonths, dayKey, longDay, makeKey, monthOf, monthTitle, type MonthRef } from '@/lib/calendar';
+import { addMonths, dayKey, longDay, makeKey, monthName, monthOf, shortWeekday, type MonthRef } from '@/lib/calendar';
 
+import { t, tp, useI18n } from '@/i18n';
 /** This month and the next two: from today (mid-November) to the end of January. */
 const MONTHS_AHEAD = 2;
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface Props {
   /** Selected day ("2026-11-28") or null for all dates. */
@@ -37,6 +37,7 @@ function buildGroups(today: string): MonthGroup[] {
 
 /** A row of dates you can scroll sideways: "All dates", then every day grouped by month. */
 export default function DateStrip({ value, onChange, counts }: Props) {
+  useI18n(); // re-render when the language changes
   const today = dayKey(new Date());
   const groups = useMemo(() => buildGroups(today), [today]);
   const scroller = useRef<HTMLDivElement>(null);
@@ -53,11 +54,11 @@ export default function DateStrip({ value, onChange, counts }: Props) {
         }`}
       >
         <CalendarDays className="h-4 w-4" aria-hidden="true" />
-        All dates
+        {t('All dates')}
       </button>
 
       <button
-        type="button" aria-label="Earlier dates" onClick={() => scrollBy(-1)}
+        type="button" aria-label={t('Earlier dates')} onClick={() => scrollBy(-1)}
         className="mb-2 hidden h-10 w-10 shrink-0 place-items-center rounded-full text-cream ring-1 ring-gold/30 transition hover:bg-cream/10 sm:grid"
       >
         <ChevronLeft className="h-5 w-5" />
@@ -66,12 +67,12 @@ export default function DateStrip({ value, onChange, counts }: Props) {
       <div
         ref={scroller}
         className="flex min-w-0 flex-1 gap-8 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        role="group" aria-label="Choose a date"
+        role="group" aria-label={t('Choose a date')}
       >
         {groups.map((group) => (
           <div key={`${group.ref.year}-${group.ref.month}`} className="shrink-0">
             <p className="sticky left-0 mb-2 w-fit font-display text-lg font-bold text-gold">
-              {monthTitle(group.ref).split(' ')[0]}
+              {monthName(group.ref)}
             </p>
             <div className="flex gap-1">
               {group.days.map((key) => {
@@ -83,7 +84,7 @@ export default function DateStrip({ value, onChange, counts }: Props) {
                   <button
                     key={key} type="button" aria-pressed={selected}
                     onClick={() => onChange(selected ? null : key)}
-                    aria-label={`${longDay(key)}, ${count} ${count === 1 ? 'event' : 'events'}`}
+                    aria-label={`${longDay(key)}, ${tp(count, '{n} event', '{n} events')}`}
                     className={`relative flex w-12 shrink-0 flex-col items-center rounded-2xl py-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
                       selected
                         ? 'bg-crimson text-cream shadow-lg shadow-crimson/40'
@@ -92,7 +93,7 @@ export default function DateStrip({ value, onChange, counts }: Props) {
                           : 'text-cream/40 hover:bg-cream/5'
                     }`}
                   >
-                    <span className={`text-xs ${weekend && !selected ? 'text-crimson-bright' : ''}`}>{SHORT_DAYS[weekday]}</span>
+                    <span className={`text-xs ${weekend && !selected ? 'text-crimson-bright' : ''}`}>{shortWeekday(key)}</span>
                     <span className="font-display text-xl font-bold">{Number(key.slice(8))}</span>
                     <span className={`mt-0.5 h-1.5 w-1.5 rounded-full ${count > 0 ? (selected ? 'bg-cream' : 'bg-gold') : 'bg-transparent'}`} />
                   </button>
@@ -104,7 +105,7 @@ export default function DateStrip({ value, onChange, counts }: Props) {
       </div>
 
       <button
-        type="button" aria-label="Later dates" onClick={() => scrollBy(1)}
+        type="button" aria-label={t('Later dates')} onClick={() => scrollBy(1)}
         className="mb-2 hidden h-10 w-10 shrink-0 place-items-center rounded-full text-cream ring-1 ring-gold/30 transition hover:bg-cream/10 sm:grid"
       >
         <ChevronRight className="h-5 w-5" />

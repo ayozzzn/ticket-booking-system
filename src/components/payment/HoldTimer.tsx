@@ -1,6 +1,7 @@
 import { Timer } from 'lucide-react';
 import { formatClock, useCountdown } from '@/hooks/useCountdown';
 
+import { t, useI18n } from '@/i18n';
 interface HoldTimerProps {
   holdExpiresAt: string | null | undefined;
   onExpire: () => void;
@@ -10,6 +11,7 @@ const FULL_HOLD_MS = 10 * 60 * 1000;
 
 /** "Your tickets are held for 09:41" with a bar that shrinks. Turns red in the last two minutes. */
 export default function HoldTimer({ holdExpiresAt, onExpire }: HoldTimerProps) {
+  useI18n(); // re-render when the language changes
   const left = useCountdown(holdExpiresAt, onExpire);
   const urgent = left < 2 * 60 * 1000;
   const percent = Math.min(100, (left / FULL_HOLD_MS) * 100);
@@ -19,7 +21,7 @@ export default function HoldTimer({ holdExpiresAt, onExpire }: HoldTimerProps) {
       <div className="flex items-center justify-between gap-3 text-sm">
         <span className={`flex items-center gap-2 ${urgent ? 'font-semibold text-red-800' : 'text-wine-900/75'}`}>
           <Timer className={`h-4 w-4 ${urgent ? 'animate-pulse' : ''}`} aria-hidden="true" />
-          Your tickets are held for you
+          {t('Your tickets are held for you')}
         </span>
         <span className={`font-mono text-base font-semibold tabular-nums ${urgent ? 'text-red-700' : 'text-wine-900'}`}>{formatClock(left)}</span>
       </div>

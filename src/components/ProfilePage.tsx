@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { describeFares, sessionLabel } from '@/lib/sessions';
 import type { BookingReceipt } from '@/types/ticketing';
 
+import { t, tp, useI18n } from '@/i18n';
 type TabId = 'upcoming' | 'past' | 'cancelled';
 
 const TAB_LABELS: Record<TabId, string> = {
@@ -26,6 +27,7 @@ const EMPTY_TEXT: Record<TabId, string> = {
 };
 
 export default function ProfilePage() {
+  useI18n(); // re-render when the language changes
   const { session, loading: sessionLoading } = useSession();
   const user = session?.user ?? null;
   const userId = user?.id;
@@ -49,7 +51,7 @@ export default function ProfilePage() {
       setBookings(list);
       setFullName(profile?.full_name ?? '');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.');
+      setError(err instanceof Error ? err.message : t('Something went wrong.'));
     } finally {
       setLoading(false);
     }
@@ -81,16 +83,16 @@ export default function ProfilePage() {
 
   function handleUpdated(updated: BookingReceipt) {
     setBookings((prev) => prev.map((b) => (b.booking_code === updated.booking_code ? updated : b)));
-    const tickets = `${updated.quantity} ${updated.quantity === 1 ? 'ticket was' : 'tickets were'}`;
+    const tickets = tp(updated.quantity, '{n} ticket was released.', '{n} tickets were released.');
     if (updated.status === 'confirmed') {
-      setNotice(`Payment received. Booking ${updated.booking_code} is confirmed.`);
+      setNotice(t('Payment received. Booking {code} is confirmed.', { code: updated.booking_code }));
       setTab('upcoming');
     } else if (updated.status === 'expired') {
-      setNotice(`Booking ${updated.booking_code} was released. ${tickets} released.`);
+      setNotice(`${t('Booking {code} was released.', { code: updated.booking_code })} ${tickets}`);
       setTab('cancelled');
     } else {
-      const refund = updated.payment?.refund_kzt ? ` Refund: ${formatKzt(updated.payment.refund_kzt)}.` : '';
-      setNotice(`Booking ${updated.booking_code} was cancelled. ${tickets} released.${refund}`);
+      const refund = updated.payment?.refund_kzt ? ` ${t('Refund: {amount}.', { amount: formatKzt(updated.payment.refund_kzt) })}` : '';
+      setNotice(`${t('Booking {code} was cancelled.', { code: updated.booking_code })} ${tickets}${refund}`);
       setTab('cancelled');
     }
   }
@@ -106,7 +108,7 @@ export default function ProfilePage() {
       setFullName(value);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save your name.');
+      setError(err instanceof Error ? err.message : t('Could not save your name.'));
     } finally {
       setSavingName(false);
     }
@@ -118,25 +120,25 @@ export default function ProfilePage() {
   }
 
   if (sessionLoading) {
-    return <div className="mx-auto max-w-3xl px-4 py-12 text-cream-dim">Loading...</div>;
+    return <div className="mx-auto max-w-3xl px-4 py-12 text-cream-dim">{t('Loading...')}</div>;
   }
 
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-4 py-16">
         <div className="rounded-3xl bg-cream p-8 text-center text-wine-900 shadow-xl shadow-black/40">
-          <h1 className="font-display text-4xl font-bold text-wine-900">Please log in</h1>
-          <p className="mt-3 text-wine-900/75">Log in to see your tickets and manage your bookings.</p>
+          <h1 className="font-display text-4xl font-bold text-wine-900">{t('Please log in')}</h1>
+          <p className="mt-3 text-wine-900/75">{t('Log in to see your tickets and manage your bookings.')}</p>
           <a
             href="#/login"
             className="mt-6 inline-block rounded-full bg-crimson px-6 py-3 font-semibold text-cream transition hover:bg-crimson-bright"
           >
-            Log in
+            {t('Log in')}
           </a>
           <p className="mt-4 text-sm text-wine-900/70">
-            No account?{' '}
+            {t('No account?{value}', { value: ' ' })}
             <a href="#/register" className="font-medium text-crimson underline">
-              Sign up
+              {t('Sign up')}
             </a>
           </p>
         </div>
@@ -144,7 +146,7 @@ export default function ProfilePage() {
     );
   }
 
-  const displayName = fullName || user.email || 'Your account';
+  const displayName = fullName || user.email || t('Your account');
   const initial = displayName.charAt(0).toUpperCase();
   const list = groups[tab];
 
@@ -166,7 +168,7 @@ export default function ProfilePage() {
                   onChange={(e) => setNameDraft(e.target.value)}
                   maxLength={120}
                   required
-                  aria-label="Full name"
+                  aria-label={t('Full name')}
                   className="w-56 rounded-xl border border-wine-900/25 bg-white px-3 py-2 text-sm text-wine-900 outline-none focus:border-crimson focus:ring-4 focus:ring-crimson/15"
                 />
                 <button
@@ -174,14 +176,14 @@ export default function ProfilePage() {
                   disabled={savingName}
                   className="rounded-full bg-crimson px-4 py-2 text-sm font-semibold text-cream hover:bg-crimson-bright disabled:opacity-60"
                 >
-                  {savingName ? 'Saving...' : 'Save'}
+                  {savingName ? t('Saving...') : t('Save')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
                   className="rounded-full px-4 py-2 text-sm text-wine-900/70 hover:bg-wine-900/10"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </form>
             ) : (
@@ -196,7 +198,7 @@ export default function ProfilePage() {
                   }}
                   className="mt-1 text-sm font-medium text-crimson underline"
                 >
-                  Change name
+                  {t('Change name')}
                 </button>
               </>
             )}
@@ -209,13 +211,13 @@ export default function ProfilePage() {
           className="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-wine-900/75 ring-1 ring-wine-900/25 transition hover:bg-wine-900/10 hover:text-wine-900"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
-          Log out
+          {t('Log out')}
         </button>
       </section>
 
-      <h2 className="mt-10 font-display text-4xl font-bold text-gold">My tickets</h2>
+      <h2 className="mt-10 font-display text-4xl font-bold text-gold">{t('My tickets')}</h2>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Booking status">
+      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label={t('Booking status')}>
         {(Object.keys(TAB_LABELS) as TabId[]).map((id) => {
           const active = id === tab;
           return (
@@ -231,7 +233,7 @@ export default function ProfilePage() {
                   : 'text-cream-dim ring-1 ring-gold/35 hover:text-cream hover:ring-gold'
               }`}
             >
-              {TAB_LABELS[id]} ({groups[id].length})
+              {t(TAB_LABELS[id])} ({groups[id].length})
             </button>
           );
         })}
@@ -244,7 +246,7 @@ export default function ProfilePage() {
         >
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice('')} className="font-medium underline">
-            Close
+            {t('Close')}
           </button>
         </div>
       )}
@@ -253,7 +255,7 @@ export default function ProfilePage() {
         <div role="alert" className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
           {error}{' '}
           <button type="button" onClick={() => void load()} className="font-medium underline">
-            Try again
+            {t('Try again')}
           </button>
         </div>
       )}
@@ -261,19 +263,19 @@ export default function ProfilePage() {
       {loading && (
         <div className="mt-8 flex items-center gap-3 text-cream-dim" role="status">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-          Loading your tickets...
+          {t('Loading your tickets...')}
         </div>
       )}
 
       {!loading && !error && list.length === 0 && (
         <div className="mt-6 rounded-2xl bg-cream p-8 text-center text-wine-900">
-          <p className="text-wine-900/75">{EMPTY_TEXT[tab]}</p>
+          <p className="text-wine-900/75">{t(EMPTY_TEXT[tab])}</p>
           {tab === 'upcoming' && (
             <a
               href="#/"
               className="mt-4 inline-block rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold text-cream hover:bg-crimson-bright"
             >
-              Browse events
+              {t('Browse events')}
             </a>
           )}
         </div>
@@ -309,9 +311,9 @@ export default function ProfilePage() {
               {/* Ticket stub */}
               <div className="relative flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-crimson/35 px-5 py-4 text-sm before:absolute before:-left-3 before:-top-3 before:h-6 before:w-6 before:rounded-full before:bg-wine-950 after:absolute after:-right-3 after:-top-3 after:h-6 after:w-6 after:rounded-full after:bg-wine-950">
                 <p className="text-wine-900/75">
-                  {describeFares(b) ?? `${b.quantity} × ${b.tier_name}`}
+                  {describeFares(b) ?? `${b.quantity} × ${t(b.tier_name)}`}
                   {(b.hall || b.format) && ` · ${sessionLabel(b)}`}
-                  {b.seat_labels && b.seat_labels.length > 0 && ` (seats ${b.seat_labels.join(', ')})`} ·{' '}
+                  {b.seat_labels && b.seat_labels.length > 0 && ` (${t('seats {list}', { list: b.seat_labels.join(', ') })})`} ·{' '}
                   <span className="font-semibold text-wine-900">{b.total_kzt ? formatKzt(b.total_kzt) : formatPrice(b.total_cents)}</span>
                 </p>
                 <div className="flex items-center gap-3">
@@ -322,7 +324,7 @@ export default function ProfilePage() {
                     onClick={() => setOpenCode(open ? null : b.booking_code)}
                     className="rounded-full px-4 py-2 text-sm font-medium text-crimson ring-1 ring-crimson/35 transition hover:bg-crimson/10"
                   >
-                    {open ? 'Hide details' : effectiveStatus(b) === 'pending' ? 'Pay now' : tab === 'upcoming' ? 'Details and cancel' : 'Details'}
+                    {open ? t('Hide details') : effectiveStatus(b) === 'pending' ? t('Pay now') : tab === 'upcoming' ? t('Details and cancel') : t('Details')}
                   </button>
                 </div>
               </div>

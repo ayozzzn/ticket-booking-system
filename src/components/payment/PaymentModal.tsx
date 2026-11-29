@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import PaymentFlow from '@/components/payment/PaymentFlow';
 import type { BookingReceipt } from '@/types/ticketing';
 
+import { t, useI18n } from '@/i18n';
 interface PaymentModalProps {
   /** A pending booking (tickets held, waiting for money). */
   receipt: BookingReceipt;
@@ -15,6 +16,7 @@ interface PaymentModalProps {
 
 /** Dialog around the payment flow. Used right after "Confirm" and from "Pay now" on a pending booking. */
 export default function PaymentModal({ receipt, onClose, onPaid, onExpired }: PaymentModalProps) {
+  useI18n(); // re-render when the language changes
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -41,14 +43,14 @@ export default function PaymentModal({ receipt, onClose, onPaid, onExpired }: Pa
           <div>
             <p className="flex items-center gap-2 text-sm font-medium text-crimson">
               <Lock className="h-4 w-4" aria-hidden="true" />
-              Secure payment · KZT
+              {t('Secure payment · KZT')}
             </p>
-            <h2 id="payment-title" className="mt-1 font-display text-3xl font-bold text-wine-900">Checkout</h2>
+            <h2 id="payment-title" className="mt-1 font-display text-3xl font-bold text-wine-900">{t('Checkout')}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('Close')}
             className="rounded-full p-2 text-wine-900/60 transition hover:bg-wine-900/10 hover:text-wine-900"
           >
             <X className="h-5 w-5" aria-hidden="true" />

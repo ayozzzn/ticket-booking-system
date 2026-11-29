@@ -1,3 +1,4 @@
+import { t, tp } from '@/i18n';
 import type { BookingReceipt } from '@/types/ticketing';
 
 /** Bookings created before the status column existed have no status: treat them as confirmed. */
@@ -13,16 +14,16 @@ export function getCancelEligibility(
   now: Date = new Date(),
 ): CancelEligibility {
   if (isCancelled(booking)) {
-    return { allowed: false, reason: 'This booking is already cancelled.' };
+    return { allowed: false, reason: t('This booking is already cancelled.') };
   }
   if (booking.status === 'expired') {
-    return { allowed: false, reason: 'This reservation expired because it was not paid in time.' };
+    return { allowed: false, reason: t('This reservation expired because it was not paid in time.') };
   }
   if (booking.status === 'pending') return { allowed: true }; // giving up an unpaid reservation is always possible
   if (new Date(booking.event_starts_at).getTime() <= now.getTime()) {
     return {
       allowed: false,
-      reason: 'This event has already started, so the booking can no longer be cancelled.',
+      reason: t('This event has already started, so the booking can no longer be cancelled.'),
     };
   }
   return { allowed: true };
@@ -31,14 +32,14 @@ export function getCancelEligibility(
 /** "3 days 4 h", "5 h 20 min", "12 min" */
 export function timeUntil(iso: string, now: Date = new Date()): string {
   const ms = new Date(iso).getTime() - now.getTime();
-  if (ms <= 0) return 'already started';
+  if (ms <= 0) return t('already started');
   const totalMinutes = Math.floor(ms / 60000);
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor((totalMinutes % 1440) / 60);
   const minutes = totalMinutes % 60;
-  if (days >= 1) return `${days} day${days === 1 ? '' : 's'}${hours ? ` ${hours} h` : ''}`;
-  if (hours >= 1) return `${hours} h ${minutes} min`;
-  return `${Math.max(minutes, 1)} min`;
+  if (days >= 1) return `${tp(days, '{n} day', '{n} days')}${hours ? ` ${t('{n} h', { n: hours })}` : ''}`;
+  if (hours >= 1) return t('{h} h {m} min', { h: hours, m: minutes });
+  return t('{n} min', { n: Math.max(minutes, 1) });
 }
 
 // ---- payments -----------------------------------------------------------------------------
@@ -68,10 +69,10 @@ export const METHOD_LABEL = {
 
 export function describePayment(payment: NonNullable<BookingReceipt['payment']>): string {
   if (payment.method === 'card') {
-    const brand = payment.card_brand === 'visa' ? 'Visa' : payment.card_brand === 'mastercard' ? 'Mastercard' : 'Card';
+    const brand = payment.card_brand === 'visa' ? 'Visa' : payment.card_brand === 'mastercard' ? 'Mastercard' : t('Card');
     return payment.card_last4 ? `${brand} •••• ${payment.card_last4}` : brand;
   }
-  return METHOD_LABEL[payment.method];
+  return t(METHOD_LABEL[payment.method]);
 }
 
 /** The status the screen should show: a pending booking whose timer ran out is shown as expired at once. */

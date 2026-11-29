@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { apiRequest } from '@/lib/apiClient';
 import { supabase } from '@/lib/supabase';
 import type { BookingReceipt } from '@/types/ticketing';
@@ -19,7 +20,7 @@ export async function cancelMyBooking(code: string): Promise<BookingReceipt> {
     method: 'POST', body: JSON.stringify({ code }),
   }, true);
   if (typeof data !== 'object' || data === null || Array.isArray(data))
-    throw new Error('Invalid cancellation response from backend.');
+    throw new Error(t('Invalid cancellation response from backend.'));
   return data as BookingReceipt;
 }
 
@@ -31,7 +32,7 @@ export async function fetchProfile(): Promise<Profile | null> {
 
   if (error) {
     console.error('Failed to load profile', error);
-    throw new Error('We could not load your profile. Please try again.');
+    throw new Error(t('We could not load your profile. Please try again.'));
   }
 
   return (data as Profile | null) ?? null;
@@ -42,6 +43,6 @@ export async function updateProfileName(userId: string, fullName: string): Promi
 
   if (error) {
     console.error('Failed to update profile', error);
-    throw new Error('We could not save your name. Please try again.');
+    throw new Error(t('We could not save your name. Please try again.'));
   }
 }

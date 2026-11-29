@@ -7,6 +7,7 @@ import { cancelMyBooking } from '@/lib/myBookingsApi';
 import { describeFares, sessionLabel } from '@/lib/sessions';
 import type { BookingReceipt } from '@/types/ticketing';
 
+import { t as tr, tp, useI18n } from '@/i18n';
 interface CancelBookingDialogProps {
   receipt: BookingReceipt;
   email?: string;
@@ -24,6 +25,7 @@ const TIERS = [
 ];
 
 export default function CancelBookingDialog({ receipt: liveReceipt, email, accountMode, onClose, onCancelled }: CancelBookingDialogProps) {
+  useI18n(); // re-render when the language changes
   // The page behind updates when the cancellation succeeds; this dialog keeps describing the booking as it was.
   const [receipt] = useState(liveReceipt);
   const [understood, setUnderstood] = useState(false);
@@ -36,7 +38,7 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
   const quote = receipt.refund_quote;
   const paidKzt = receipt.payment?.amount_kzt ?? 0;
   const legacyPaid = !unpaid && !paid && receipt.total_cents > 0; // booked before online payments existed
-  const tickets = `${receipt.quantity} ${receipt.quantity === 1 ? 'ticket' : 'tickets'}`;
+  const tickets = tp(receipt.quantity, '{n} ticket', '{n} tickets');
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,7 +63,7 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
       setResult(updated);
       onCancelled(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'We could not cancel your booking.');
+      setError(err instanceof Error ? err.message : tr('We could not cancel your booking.'));
     } finally {
       setSubmitting(false);
     }
@@ -99,39 +101,39 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
         </div>
         <div>
           <h2 id="cancel-title" className="font-display text-3xl font-bold">
-            {unpaid ? 'Tickets released' : 'Booking cancelled'}
+            {unpaid ? tr('Tickets released') : tr('Booking cancelled')}
           </h2>
           <p className="mt-2 text-sm text-wine-900/70">
-            {tickets} {receipt.quantity === 1 ? 'was' : 'were'} released for other people.
+            {tp(receipt.quantity, '{n} ticket was released for other people.', '{n} tickets were released for other people.')}
           </p>
         </div>
 
         {hasRefund && pay && (
           <div className="animate-fade-up rounded-2xl bg-white p-4 text-left ring-1 ring-wine-900/15">
-            <p className="text-xs uppercase tracking-[0.2em] text-wine-900/50">Your refund</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-wine-900/50">{tr('Your refund')}</p>
             <p className="mt-1 font-display text-4xl font-bold text-emerald-700">{formatKzt(pay.refund_kzt)}</p>
             <p className="mt-1 text-sm text-wine-900/70">
-              {pay.refund_percent}% of {formatKzt(pay.amount_kzt)}, back to {describePayment(pay)}
+              {tr('{refund_percent}% of {amount_kzt}, back to {pay}', { refund_percent: pay.refund_percent, amount_kzt: formatKzt(pay.amount_kzt), pay: describePayment(pay) })}
             </p>
             <p className={`mt-3 flex items-start gap-2 rounded-xl p-3 text-sm ${refunded ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`}>
               {refunded ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
               {refunded
-                ? 'The refund was sent. Your bank may need a few working days to show it.'
+                ? tr('The refund was sent. Your bank may need a few working days to show it.')
                 : refundPending
-                  ? 'The refund is being processed. You do not need to do anything.'
+                  ? tr('The refund is being processed. You do not need to do anything.')
                   : ''}
             </p>
-            {kept > 0 && <p className="mt-2 text-xs text-wine-900/55">{formatKzt(kept)} stays with the organiser under the cancellation policy.</p>}
+            {kept > 0 && <p className="mt-2 text-xs text-wine-900/55">{tr('{kept} stays with the organiser under the cancellation policy.', { kept: formatKzt(kept) })}</p>}
           </div>
         )}
         {!hasRefund && paid && (
           <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-            No refund is due this close to the event.
+            {tr('No refund is due this close to the event.')}
           </p>
         )}
 
         <button type="button" onClick={onClose} className="flex w-full items-center justify-center gap-2 rounded-full bg-crimson py-3 font-semibold text-cream transition hover:bg-crimson-bright">
-          Done
+          {tr('Done')}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>,
@@ -144,14 +146,14 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
     return shell(
       <div className="space-y-6 py-4 text-center" role="status" aria-live="polite">
         <Loader2 className="mx-auto h-10 w-10 animate-spin text-crimson" aria-hidden="true" />
-        <h2 id="cancel-title" className="font-display text-3xl font-bold">Working on it...</h2>
+        <h2 id="cancel-title" className="font-display text-3xl font-bold">{tr('Working on it...')}</h2>
         <ul className="mx-auto max-w-xs space-y-3 text-left text-sm">
           {steps.map((label, i) => (
             <li key={label} className="animate-fade-up flex items-center gap-3" style={{ animationDelay: `${i * 350}ms` }}>
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-crimson/10 text-crimson">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               </span>
-              {label}
+              {tr(label)}
             </li>
           ))}
         </ul>
@@ -167,27 +169,27 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
         <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${unpaid ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}`}>
           {unpaid ? <Undo2 className="h-6 w-6" aria-hidden="true" /> : <AlertTriangle className="h-6 w-6" aria-hidden="true" />}
         </span>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-wine-900/60 transition hover:bg-wine-900/10 hover:text-wine-900">
+        <button type="button" onClick={onClose} aria-label={tr('Close')} className="rounded-full p-2 text-wine-900/60 transition hover:bg-wine-900/10 hover:text-wine-900">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
       <h2 id="cancel-title" className="mt-4 font-display text-3xl font-bold text-wine-900">
-        {unpaid ? 'Release these tickets?' : 'Cancel this booking?'}
+        {unpaid ? tr('Release these tickets?') : tr('Cancel this booking?')}
       </h2>
       <p className="mt-2 text-sm text-wine-900/75">
         {unpaid
-          ? `Your ${tickets} will be released. You have not paid yet, so no money is involved.`
-          : `Your ${tickets} will be released and become available for other people. This cannot be undone.`}
+          ? tp(receipt.quantity, 'Your {n} ticket will be released. You have not paid yet, so no money is involved.', 'Your {n} tickets will be released. You have not paid yet, so no money is involved.')
+          : tp(receipt.quantity, 'Your {n} ticket will be released and become available for other people. This cannot be undone.', 'Your {n} tickets will be released and become available for other people. This cannot be undone.')}
       </p>
 
       <dl className="mt-5 divide-y divide-wine-900/10 rounded-2xl bg-white/60 text-sm ring-1 ring-wine-900/15">
         {[
-          ['Event', receipt.event_title],
-          ['Date', `${formatEventDate(receipt.event_starts_at)} at ${formatEventTime(receipt.event_starts_at)}`],
-          ['Tickets', `${describeFares(receipt) ?? tickets} · ${sessionLabel(receipt)}`],
-          ['Total', receipt.total_kzt ? formatKzt(receipt.total_kzt) : formatPrice(receipt.total_cents)],
-          ['Booking code', receipt.booking_code],
+          [tr('Event'), receipt.event_title],
+          [tr('Date'), `${formatEventDate(receipt.event_starts_at)}, ${formatEventTime(receipt.event_starts_at)}`],
+          [tr('Tickets'), `${describeFares(receipt) ?? tickets} · ${sessionLabel(receipt)}`],
+          [tr('Total'), receipt.total_kzt ? formatKzt(receipt.total_kzt) : formatPrice(receipt.total_cents)],
+          [tr('Booking code'), receipt.booking_code],
         ].map(([label, value]) => (
           <div key={label} className="flex items-start justify-between gap-4 px-4 py-3">
             <dt className="shrink-0 text-wine-900/60">{label}</dt>
@@ -200,34 +202,34 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
         <div className="mt-5 space-y-4 rounded-2xl bg-white p-4 ring-1 ring-wine-900/15">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-wine-900/50">You get back</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-wine-900/50">{tr('You get back')}</p>
               <p className={`font-display text-4xl font-bold ${refundKzt > 0 ? 'text-emerald-700' : 'text-wine-900'}`}>{formatKzt(refundKzt)}</p>
             </div>
             <p className="pb-1 text-right text-xs text-wine-900/60">
-              {quote.percent}% of {formatKzt(paidKzt)}
-              <br />to {describePayment(receipt.payment)}
+              {tr('{percent}% of {paidKzt}', { percent: quote.percent, paidKzt: formatKzt(paidKzt) })}
+              <br />{tr('to {payment}', { payment: describePayment(receipt.payment) })}
             </p>
           </div>
           <div>
-            <div className="flex gap-1" role="img" aria-label={`Refund policy: ${TIERS.map((t) => `${t.label} ${t.percent}%`).join(', ')}. Now: ${quote.percent}%`}>
+            <div className="flex gap-1" role="img" aria-label={tr('Refund policy: {list}. Now: {percent}%', { list: TIERS.map((x) => `${tr(x.label)} ${x.percent}%`).join(', '), percent: quote.percent })}>
               {TIERS.map((t) => {
                 const active = t.percent === quote.percent;
                 return (
                   <div key={t.percent} className={`flex-1 rounded-lg px-2 py-2 text-center transition ${active ? 'bg-crimson text-cream shadow-md' : 'bg-wine-900/5 text-wine-900/55'}`}>
                     <p className="font-display text-xl font-bold leading-none">{t.percent}%</p>
-                    <p className="mt-1 text-[10px] leading-tight">{t.label}</p>
+                    <p className="mt-1 text-[10px] leading-tight">{tr(t.label)}</p>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-2 text-xs text-wine-900/55">The final amount is calculated at the moment you confirm.</p>
+            <p className="mt-2 text-xs text-wine-900/55">{tr('The final amount is calculated at the moment you confirm.')}</p>
           </div>
         </div>
       )}
 
       {legacyPaid && (
         <p className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-          This booking was made before online payments. It can be cancelled here, but any refund is arranged with the organiser.
+          {tr('This booking was made before online payments. It can be cancelled here, but any refund is arranged with the organiser.')}
         </p>
       )}
 
@@ -235,10 +237,10 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
         <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-red-600" />
         <span>
           {unpaid
-            ? 'I want to release these tickets.'
+            ? tr('I want to release these tickets.')
             : paid && refundKzt < paidKzt
-              ? `I understand that I get back ${formatKzt(refundKzt)} and the booking is cancelled permanently.`
-              : 'I understand that this booking will be cancelled permanently.'}
+              ? tr('I understand that I get back {amount} and the booking is cancelled permanently.', { amount: formatKzt(refundKzt) })
+              : tr('I understand that this booking will be cancelled permanently.')}
         </span>
       </label>
 
@@ -251,7 +253,7 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <button type="button" onClick={onClose} className="rounded-full bg-wine-900 px-6 py-3 text-sm font-semibold text-cream transition hover:bg-wine-800">
-          {unpaid ? 'Keep my tickets' : 'Keep my booking'}
+          {unpaid ? tr('Keep my tickets') : tr('Keep my booking')}
         </button>
         <button
           type="button"
@@ -259,7 +261,7 @@ export default function CancelBookingDialog({ receipt: liveReceipt, email, accou
           disabled={!understood}
           className="flex items-center justify-center gap-2 rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-wine-900/15 disabled:text-wine-900/50"
         >
-          {unpaid ? 'Yes, release tickets' : 'Yes, cancel booking'}
+          {unpaid ? tr('Yes, release tickets') : tr('Yes, cancel booking')}
         </button>
       </div>
     </>,

@@ -5,11 +5,13 @@ import { formatEventDate, formatEventTime, formatKzt, formatPrice, ticketsRemain
 import { hasSessions, minFareKzt, upcomingSessions } from '@/lib/sessions';
 import type { EventRecord } from '@/types/ticketing';
 
+import { t as tr, tp, useI18n } from '@/i18n';
 interface EventCardProps {
   event: EventRecord;
 }
 
 export default function EventCard({ event }: EventCardProps) {
+  useI18n(); // re-render when the language changes
   const rate = useExchangeRate();
   // Movies: only future sessions count; their prices are per ticket type in tenge.
   const movie = hasSessions(event);
@@ -24,10 +26,10 @@ export default function EventCard({ event }: EventCardProps) {
 
   const availability =
     remaining === 0
-      ? { label: 'Sold out', className: 'bg-red-100 text-red-800' }
+      ? { label: tr('Sold out'), className: 'bg-red-100 text-red-800' }
       : remaining <= capacity * 0.15
-        ? { label: 'Almost sold out', className: 'bg-amber-100 text-amber-900' }
-        : { label: 'Tickets available', className: 'bg-emerald-100 text-emerald-800' };
+        ? { label: tr('Almost sold out'), className: 'bg-amber-100 text-amber-900' }
+        : { label: tr('Tickets available'), className: 'bg-emerald-100 text-emerald-800' };
 
   return (
     <a
@@ -46,7 +48,7 @@ export default function EventCard({ event }: EventCardProps) {
           <EventImage src={null} alt="" />
         )}
         <span className="absolute left-4 top-4 rounded-full bg-cream px-3 py-1 text-xs font-semibold text-crimson shadow-sm">
-          {event.category}
+          {tr(event.category)}
         </span>
         {(event.rating_count ?? 0) > 0 && event.rating_avg != null && (
           <span className="absolute bottom-4 left-4 flex items-center gap-1 rounded-full bg-wine-950/80 px-2.5 py-1 text-xs font-bold text-cream shadow-sm backdrop-blur">
@@ -63,7 +65,7 @@ export default function EventCard({ event }: EventCardProps) {
         {event.trailer_url && (
           <span className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-wine-950/80 px-3 py-1 text-xs font-semibold text-cream shadow-sm">
             <Play className="h-3 w-3" fill="currentColor" aria-hidden="true" />
-            Trailer
+            {tr('Trailer')}
           </span>
         )}
       </div>
@@ -71,14 +73,14 @@ export default function EventCard({ event }: EventCardProps) {
       <div className="flex flex-1 flex-col gap-3 p-5">
         <p className="flex items-center gap-2 text-sm font-medium text-crimson">
           <CalendarDays className="h-4 w-4" aria-hidden="true" />
-          {movie && 'Next: '}
+          {movie && tr('Next: ')}
           {formatEventDate(next)} · {formatEventTime(next)}
         </p>
         <h3 className="font-display text-3xl font-bold leading-[1.05] text-wine-900">{event.title}</h3>
         <p className="flex items-center gap-2 text-sm text-wine-900/70">
           <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            {movie ? `${cinemaCount} ${cinemaCount === 1 ? 'cinema' : 'cinemas'} · ${tiers.length} sessions` : `${event.venue}, ${event.city}`}
+            {movie ? `${tp(cinemaCount, '{n} cinema', '{n} cinemas')} · ${tp(tiers.length, '{n} session', '{n} sessions')}` : `${event.venue}, ${tr(event.city)}`}
           </span>
         </p>
       </div>
@@ -86,9 +88,9 @@ export default function EventCard({ event }: EventCardProps) {
       {/* Ticket stub: dashed perforation with side notches */}
       <div className="relative mt-auto flex items-center justify-between gap-3 border-t-2 border-dashed border-crimson/35 px-5 py-4 before:absolute before:-left-3 before:-top-3 before:h-6 before:w-6 before:rounded-full before:bg-wine-950 after:absolute after:-right-3 after:-top-3 after:h-6 after:w-6 after:rounded-full after:bg-wine-950">
         <div>
-          <p className="text-xs text-wine-900/60">From</p>
+          <p className="text-xs text-wine-900/60">{tr('From')}</p>
           <p className="font-display text-2xl font-bold text-wine-900">
-            {startingPrice === null ? 'TBA' : startingKzt === 0 ? 'Free' : startingKzt !== null ? formatKzt(startingKzt) : formatPrice(startingPrice)}
+            {startingPrice === null ? tr('TBA') : startingKzt === 0 ? tr('Free') : startingKzt !== null ? formatKzt(startingKzt) : formatPrice(startingPrice)}
           </p>
         </div>
         <div className="flex items-center gap-2">

@@ -6,9 +6,11 @@ import FormField from '@/components/FormField';
 import { fetchBooking } from '@/lib/bookingApi';
 import type { BookingReceipt } from '@/types/ticketing';
 
+import { t, useI18n } from '@/i18n';
 type LookupStatus = 'idle' | 'loading' | 'found' | 'notFound' | 'error';
 
 export default function BookingLookupPage() {
+  useI18n(); // re-render when the language changes
   const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<LookupStatus>('idle');
@@ -28,17 +30,17 @@ export default function BookingLookupPage() {
         setStatus('notFound');
       }
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong.');
+      setErrorMessage(err instanceof Error ? err.message : t('Something went wrong.'));
       setStatus('error');
     }
   }
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 sm:px-6 lg:px-8">
-      <p className="text-base font-medium text-cream-dim">Bought without an account?</p>
-      <h1 className="mt-3 font-display text-5xl font-bold leading-tight text-gold">Find my booking</h1>
+      <p className="text-base font-medium text-cream-dim">{t('Bought without an account?')}</p>
+      <h1 className="mt-3 font-display text-5xl font-bold leading-tight text-gold">{t('Find my booking')}</h1>
       <p className="mt-4 text-cream-dim">
-        Enter the booking code from your confirmation and the email you booked with. You can also finish a payment or cancel here.
+        {t('Enter the booking code from your confirmation and the email you booked with. You can also finish a payment or cancel here.')}
       </p>
 
       <form
@@ -47,7 +49,7 @@ export default function BookingLookupPage() {
       >
         <FormField
           id="lookup-code"
-          label="Booking code"
+          label={t('Booking code')}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="A1B2C3D4E5"
@@ -57,11 +59,11 @@ export default function BookingLookupPage() {
         />
         <FormField
           id="lookup-email"
-          label="Email address"
+          label={t('Email address')}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
+          placeholder={t('you@example.com')}
           autoComplete="email"
           required
         />
@@ -75,7 +77,7 @@ export default function BookingLookupPage() {
           ) : (
             <Search className="h-4 w-4" aria-hidden="true" />
           )}
-          {status === 'loading' ? 'Searching...' : 'Find booking'}
+          {status === 'loading' ? t('Searching...') : t('Find booking')}
         </button>
       </form>
 
@@ -83,7 +85,7 @@ export default function BookingLookupPage() {
         {status === 'notFound' && (
           <div className="flex items-start gap-3 rounded-2xl bg-amber-50 p-5 text-amber-900 ring-1 ring-amber-200">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <p className="text-sm">No booking matches that code and email. Check both and try again.</p>
+            <p className="text-sm">{t('No booking matches that code and email. Check both and try again.')}</p>
           </div>
         )}
         {status === 'error' && (

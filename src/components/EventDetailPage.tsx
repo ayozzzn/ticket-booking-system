@@ -13,11 +13,13 @@ import { formatDuration, hasSessions, isSession, upcomingSessions } from '@/lib/
 import { getYouTubeId } from '@/lib/trailer';
 import type { EventRecord, TicketTier } from '@/types/ticketing';
 
+import { t as tr, tp, useI18n } from '@/i18n';
 interface EventDetailPageProps {
   eventId: string;
 }
 
 export default function EventDetailPage({ eventId }: EventDetailPageProps) {
+  useI18n(); // re-render when the language changes
   const [event, setEvent] = useState<EventRecord | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
@@ -41,7 +43,7 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
       setEvent(result);
       setStatus('ready');
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong.');
+      setErrorMessage(err instanceof Error ? err.message : tr('Something went wrong.'));
       setStatus('error');
     }
   }, [eventId]);
@@ -62,13 +64,13 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
         className="inline-flex items-center gap-2 text-sm font-medium text-cream-dim transition hover:text-cream"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        All events
+        {tr('All events')}
       </a>
 
       {status === 'loading' && (
         <div className="flex items-center justify-center gap-3 py-32 text-cream-dim" role="status">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-          Loading event...
+          {tr('Loading event...')}
         </div>
       )}
 
@@ -76,11 +78,11 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
         <div className="mx-auto mt-16 flex max-w-md flex-col items-center gap-4 rounded-2xl bg-cream p-8 text-center text-wine-900">
           <AlertCircle className="h-8 w-8 text-crimson" aria-hidden="true" />
           <p className="font-display text-3xl font-bold">
-            {status === 'missing' ? 'We could not find that event' : 'Something went wrong'}
+            {status === 'missing' ? tr('We could not find that event') : tr('Something went wrong')}
           </p>
           <p className="text-wine-900/75">
             {status === 'missing'
-              ? 'It may have been removed. Browse the other events instead.'
+              ? tr('It may have been removed. Browse the other events instead.')
               : errorMessage}
           </p>
           {status === 'error' && (
@@ -89,7 +91,7 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
               onClick={() => void load()}
               className="rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold text-cream transition hover:bg-crimson-bright"
             >
-              Try again
+              {tr('Try again')}
             </button>
           )}
         </div>
@@ -105,7 +107,7 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
             <div className="flex flex-col justify-center">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="w-fit rounded-full bg-cream px-3 py-1 text-xs font-semibold text-crimson">
-                  {event.category}
+                  {tr(event.category)}
                 </span>
 
                 {(() => {
@@ -126,8 +128,8 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
                     >
                       <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
                       {count > 0 && avg !== null
-                        ? `${avg.toFixed(1)} · ${count} ${count === 1 ? 'review' : 'reviews'}`
-                        : 'Rate it'}
+                        ? `${avg.toFixed(1)} · ${tp(count, '{n} review', '{n} reviews')}`
+                        : tr('Rate it')}
                     </button>
                   );
                 })()}
@@ -155,13 +157,13 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
                   <p className="flex items-center gap-3">
                     <CalendarDays className="h-5 w-5 text-gold" aria-hidden="true" />
                     {upcoming.length > 0
-                      ? `${upcoming.length} ${upcoming.length === 1 ? 'session' : 'sessions'} · next ${formatEventDate(upcoming[0].starts_at)}, ${formatEventTime(upcoming[0].starts_at)}`
-                      : 'No upcoming sessions'}
+                      ? `${tp(upcoming.length, '{n} session', '{n} sessions')} · ${tr('next {date}', { date: `${formatEventDate(upcoming[0].starts_at)}, ${formatEventTime(upcoming[0].starts_at)}` })}`
+                      : tr('No upcoming sessions')}
                   </p>
 
                   <p className="flex items-center gap-3">
                     <MapPin className="h-5 w-5 text-gold" aria-hidden="true" />
-                    {cinemaCount} {cinemaCount === 1 ? 'cinema' : 'cinemas'} in {event.city}
+                    {tp(cinemaCount, '{n} cinema in {city}', '{n} cinemas in {city}', { city: tr(event.city) })}
                   </p>
                 </div>
               ) : (
@@ -185,8 +187,8 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 rounded-xl bg-[#28A745] px-4 py-2 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-[#218838]"
                     >
-                      <span className="text-base font-black">2GIS</span>
-                      Open Map
+                      <span className="text-base font-black">{tr('2GIS')}</span>
+                      {tr('Open Map')}
                     </a>
                   </div>
                 </div>
@@ -201,7 +203,7 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
           {getYouTubeId(event.trailer_url) && (
             <section className="mt-16" aria-labelledby="trailer-heading">
               <h2 id="trailer-heading" className="font-display text-4xl font-bold text-gold">
-                Watch the trailer
+                {tr('Watch the trailer')}
               </h2>
               <div className="mt-6 max-w-3xl">
                 <TrailerPlayer url={event.trailer_url} title={event.title} />
@@ -212,10 +214,10 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
           {movie && (
             <section className="mt-16" aria-labelledby="sessions-heading">
               <h2 id="sessions-heading" className="font-display text-4xl font-bold text-gold">
-                Sessions
+                {tr('Sessions')}
               </h2>
               <p className="mt-2 text-cream-dim">
-                Pick a day and a time. Adult, student and child tickets are chosen on the next step.
+                {tr('Pick a day and a time. Adult, student and child tickets are chosen on the next step.')}
               </p>
               <ShowtimesSection event={event} onPick={setSelectedTier} />
             </section>
@@ -224,10 +226,10 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
           {plainTiers.length > 0 && (
             <section className="mt-16" aria-labelledby="tickets-heading">
               <h2 id="tickets-heading" className="font-display text-4xl font-bold text-gold">
-                {movie ? 'Other tickets' : 'Choose your tickets'}
+                {movie ? tr('Other tickets') : tr('Choose your tickets')}
               </h2>
               <p className="mt-2 text-cream-dim">
-                Select a ticket type to continue to checkout.
+                {tr('Select a ticket type to continue to checkout.')}
               </p>
 
               <ul className="mt-8 grid gap-6">
@@ -247,13 +249,13 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
                       <div className="p-5 sm:p-6">
                         <div className="flex flex-wrap items-center gap-3">
                           <h3 className="font-display text-2xl font-bold text-crimson">
-                            {tier.name}
+                            {tr(tier.name)}
                           </h3>
 
                           {vip && (
                             <span className="flex items-center gap-1 rounded-full bg-gradient-to-r from-gold to-amber-300 px-3 py-1 text-xs font-bold uppercase tracking-wider text-wine-900">
                               <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-                              VIP
+                              {tr('VIP')}
                             </span>
                           )}
                         </div>
@@ -269,14 +271,14 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
                                 : 'text-emerald-800'
                           }`}
                         >
-                          {soldOut ? 'Sold out' : low ? `Only ${remaining} left` : 'Available'}
+                          {soldOut ? tr('Sold out') : low ? tp(remaining, 'Only {n} left', 'Only {n} left') : tr('Available')}
                         </p>
                       </div>
 
                       <div className="relative flex items-center justify-between gap-6 border-t-2 border-dashed border-crimson/35 px-5 py-4 before:absolute before:-left-3 before:-top-3 before:h-6 before:w-6 before:rounded-full before:bg-wine-950 after:absolute after:-right-3 after:-top-3 after:h-6 after:w-6 after:rounded-full after:bg-wine-950 sm:px-6">
                         <p className="font-display text-3xl font-bold text-wine-900">
                           {tier.price_cents === 0
-                            ? 'Free'
+                            ? tr('Free')
                             : rate
                               ? formatKzt(centsToKzt(tier.price_cents, rate))
                               : formatPrice(tier.price_cents)}
@@ -289,10 +291,10 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
                           className="rounded-full bg-crimson px-6 py-2.5 text-sm font-semibold text-cream shadow-sm transition hover:-translate-y-0.5 hover:bg-crimson-bright hover:shadow-md disabled:cursor-not-allowed disabled:bg-wine-900/15 disabled:text-wine-900/50 disabled:shadow-none disabled:hover:translate-y-0"
                         >
                           {soldOut
-                            ? 'Unavailable'
+                            ? tr('Unavailable')
                             : tier.seating === 'reserved'
-                              ? 'Choose seats'
-                              : 'Select'}
+                              ? tr('Choose seats')
+                              : tr('Select')}
                         </button>
                       </div>
                     </li>

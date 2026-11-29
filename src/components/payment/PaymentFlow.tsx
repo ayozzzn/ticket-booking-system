@@ -11,6 +11,7 @@ import { fetchPaymentConfig, startPayment, type PaymentConfig, type PaymentState
 import { describeFares, sessionLabel } from '@/lib/sessions';
 import type { BookingReceipt, PaymentMethod } from '@/types/ticketing';
 
+import { t as tr, useI18n } from '@/i18n';
 interface PaymentFlowProps {
   /** A booking that is waiting for payment (status "pending"). */
   receipt: BookingReceipt;
@@ -29,6 +30,7 @@ const METHOD_TABS: { id: PaymentMethod; label: string; hint: string; accent?: st
 ];
 
 export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDone }: PaymentFlowProps) {
+  useI18n(); // re-render when the language changes
   const { session } = useSession();
   const [receipt, setReceipt] = useState(initial);
   const [config, setConfig] = useState<PaymentConfig | null>(null);
@@ -65,7 +67,7 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
     } catch (err) {
       if (id !== requestId.current) return;
       setCurrent(null);
-      setStartError(err instanceof Error ? err.message : 'We could not start the payment.');
+      setStartError(err instanceof Error ? err.message : tr('We could not start the payment.'));
     } finally {
       if (id === requestId.current) setStarting(false);
     }
@@ -118,12 +120,12 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-100 text-red-700">
           <TimerOff className="h-8 w-8" aria-hidden="true" />
         </span>
-        <h3 className="font-display text-3xl font-bold text-wine-900">Time is up</h3>
+        <h3 className="font-display text-3xl font-bold text-wine-900">{tr('Time is up')}</h3>
         <p className="mx-auto max-w-sm text-sm text-wine-900/70">
-          The tickets were released so other people can buy them. No money was taken. You can choose your tickets again.
+          {tr('The tickets were released so other people can buy them. No money was taken. You can choose your tickets again.')}
         </p>
         <button type="button" onClick={onExpired} className="rounded-full bg-crimson px-8 py-3 font-semibold text-cream transition hover:bg-crimson-bright">
-          Back to tickets
+          {tr('Back to tickets')}
         </button>
       </div>
     );
@@ -139,9 +141,9 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
         <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-gold/15" />
         <div className="relative flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-cream/60">Order {receipt.booking_code}</p>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-cream/60">{tr('Order {booking_code}', { booking_code: receipt.booking_code })}</p>
             <p className="mt-1 truncate font-medium">{receipt.event_title}</p>
-            <p className="text-sm text-cream/70">{describeFares(receipt) ?? `${receipt.quantity} × ${receipt.tier_name}`}</p>
+            <p className="text-sm text-cream/70">{describeFares(receipt) ?? `${receipt.quantity} × ${tr(receipt.tier_name)}`}</p>
           </div>
           <p className="shrink-0 font-display text-4xl font-bold text-gold">{formatKzt(total)}</p>
         </div>
@@ -150,7 +152,7 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
       <HoldTimer holdExpiresAt={receipt.hold_expires_at} onExpire={handleExpire} />
 
       {/* Method tabs */}
-      <div role="tablist" aria-label="Payment method" className="grid grid-cols-3 gap-2 rounded-2xl bg-wine-900/5 p-1.5">
+      <div role="tablist" aria-label={tr('Payment method')} className="grid grid-cols-3 gap-2 rounded-2xl bg-wine-900/5 p-1.5">
         {METHOD_TABS.map((tab) => {
           const active = tab.id === method;
           const ok = available(tab.id);
@@ -172,8 +174,8 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
                   <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full ring-2 ring-white/70" style={{ backgroundColor: tab.accent }} />
                 </span>
               )}
-              <span className="text-sm font-semibold">{tab.label}</span>
-              <span className={`hidden text-[10px] sm:block ${active ? 'text-cream/75' : 'text-wine-900/50'}`}>{tab.hint}</span>
+              <span className="text-sm font-semibold">{tr(tab.label)}</span>
+              <span className={`hidden text-[10px] sm:block ${active ? 'text-cream/75' : 'text-wine-900/50'}`}>{tr(tab.hint)}</span>
             </button>
           );
         })}
@@ -182,14 +184,14 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
       {config?.mode === 'sandbox' && (
         <p className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-950 ring-1 ring-amber-200">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Test mode: no real money moves. Nothing you type here is charged.
+          {tr('Test mode: no real money moves. Nothing you type here is charged.')}
         </p>
       )}
 
       {failure && (
         <div role="alert" className="animate-fade-up flex items-start gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span><strong className="font-semibold">Payment not completed.</strong> {failure} You can try again.</span>
+          <span><strong className="font-semibold">{tr('Payment not completed.')}</strong>{' '}{tr('{failure} You can try again.', { failure: tr(failure) })}</span>
         </div>
       )}
 
@@ -199,13 +201,13 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
           <div role="alert" className="space-y-3 rounded-xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
             <p className="flex items-start gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{startError}</p>
             <button type="button" onClick={() => void begin(method)} className="rounded-full bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800">
-              Try again
+              {tr('Try again')}
             </button>
           </div>
         ) : !current ? (
           <div className="flex items-center justify-center gap-3 py-16 text-wine-900/70" role="status">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            Preparing {activeTab.label}...
+            {tr('Preparing {label}...', { label: tr(activeTab.label) })}
           </div>
         ) : method === 'card' ? (
           <CardPayment
@@ -231,21 +233,23 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
 
       {/* Footer */}
       <div className="border-t border-wine-900/10 pt-4 text-center text-xs text-wine-900/60">
-        <p>You can close this window. Your tickets stay reserved until the timer ends. Find them under “Find my booking”{session ? ' or in your profile' : ''}.</p>
+        <p>{session
+            ? tr('You can close this window. Your tickets stay reserved until the timer ends. Find them under “Find my booking” or in your profile.')
+            : tr('You can close this window. Your tickets stay reserved until the timer ends. Find them under “Find my booking”.')}</p>
         {confirmGiveUp ? (
           <p className="mt-3 flex flex-wrap items-center justify-center gap-3 text-sm">
-            <span className="text-wine-900/80">Release the tickets now?</span>
+            <span className="text-wine-900/80">{tr('Release the tickets now?')}</span>
             <button type="button" onClick={giveUp} disabled={givingUp} className="rounded-full bg-red-600 px-4 py-1.5 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
-              {givingUp ? 'Releasing...' : 'Yes, release'}
+              {givingUp ? tr('Releasing...') : tr('Yes, release')}
             </button>
             <button type="button" onClick={() => setConfirmGiveUp(false)} disabled={givingUp} className="font-medium text-crimson underline">
-              Keep them
+              {tr('Keep them')}
             </button>
           </p>
         ) : (
           <button type="button" onClick={() => setConfirmGiveUp(true)} className="mt-2 inline-flex items-center gap-1.5 font-medium text-crimson underline">
             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Cancel this reservation
+            {tr('Cancel this reservation')}
           </button>
         )}
       </div>

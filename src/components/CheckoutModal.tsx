@@ -7,10 +7,11 @@ import { centsToKzt, useExchangeRate } from '@/hooks/useExchangeRate';
 import { useSession } from '@/hooks/useSession';
 import { createBooking, createFareBooking, createSeatBooking } from '@/lib/bookingApi';
 import { timeLabel } from '@/lib/calendar';
-import { sortedFares } from '@/lib/sessions';
+import { hallName, sortedFares } from '@/lib/sessions';
 import { formatEventDate, formatKzt, formatPrice, ticketsRemaining } from '@/lib/format';
 import type { BookingReceipt, EventRecord, Fare, TicketTier } from '@/types/ticketing';
 
+import { t, tp, useI18n } from '@/i18n';
 const MAX_TICKETS_PER_BOOKING = 10;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,6 +23,7 @@ interface CheckoutModalProps {
 }
 
 export default function CheckoutModal({ event, tier, onClose, onBooked }: CheckoutModalProps) {
+  useI18n(); // re-render when the language changes
   const { session } = useSession();
   const rate = useExchangeRate();
   const maxQuantity = Math.min(MAX_TICKETS_PER_BOOKING, ticketsRemaining(tier));
@@ -88,19 +90,19 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
     setFormError('');
 
     if (reserved && seatIds.length === 0) {
-      setFormError('Please choose at least one seat.');
+      setFormError(t('Please choose at least one seat.'));
       return;
     }
     if (withFares && ticketCount === 0) {
-      setFormError('Please choose at least one ticket.');
+      setFormError(t('Please choose at least one ticket.'));
       return;
     }
     if (!name.trim()) {
-      setFormError('Please enter your name.');
+      setFormError(t('Please enter your name.'));
       return;
     }
     if (!EMAIL_PATTERN.test(email.trim())) {
-      setFormError('Please enter a valid email address.');
+      setFormError(t('Please enter a valid email address.'));
       return;
     }
 
@@ -119,7 +121,7 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
       setReceipt(result); // "pending": the tickets are held, payment comes next
       onBooked();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Your booking could not be completed.';
+      const message = err instanceof Error ? err.message : t('Your booking could not be completed.');
       setFormError(message);
       // Somebody else took a seat first: reload the map so the customer sees what is still free.
       if (reserved && /seat/i.test(message)) setSeatMapVersion((v) => v + 1);
@@ -140,7 +142,7 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
     ticketCount === 0
       ? '—'
       : free
-        ? 'Free'
+        ? t('Free')
         : withFares
           ? formatKzt(totalKzt)
           : rate
@@ -189,13 +191,13 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
           <div>
             <p className="text-sm font-medium text-crimson">{event.title}</p>
             <h2 id="checkout-title" className="mt-1 font-display text-3xl font-bold text-wine-900">
-              {tier.cinema ? tier.cinema.name : `${tier.name} tickets`}
+              {tier.cinema ? tier.cinema.name : t('{name} tickets', { name: t(tier.name) })}
             </h2>
             {tier.starts_at && (
               <p className="mt-1 text-sm font-semibold text-wine-900/70">
                 {[
                   `${formatEventDate(tier.starts_at)} · ${timeLabel(tier.starts_at)}`,
-                  tier.hall,
+                  hallName(tier.hall),
                   tier.format,
                   tier.language,
                 ]
@@ -208,7 +210,7 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
             type="button"
             onClick={close}
             disabled={submitting}
-            aria-label="Close"
+            aria-label={t('Close')}
             className="rounded-full p-2 text-wine-900/60 transition hover:bg-wine-900/10 hover:text-wine-900 disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -227,15 +229,15 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
             ) : withFares ? null : (
               <div className="flex items-center justify-between rounded-2xl bg-white/60 p-4 ring-1 ring-wine-900/15">
                 <div>
-                  <p className="font-medium text-wine-900">Number of tickets</p>
+                  <p className="font-medium text-wine-900">{t('Number of tickets')}</p>
                   <p className="text-sm text-wine-900/70">
-                    {free ? 'Free' : formatPrice(tier.price_cents)} each · up to {maxQuantity} available
+                    {t('{value} each · up to {maxQuantity} available', { value: free ? t('Free') : formatPrice(tier.price_cents), maxQuantity: maxQuantity })}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    aria-label="Remove one ticket"
+                    aria-label={t('Remove one ticket')}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     disabled={quantity <= 1 || submitting}
                     className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-wine-900 ring-1 ring-wine-900/25 transition hover:bg-crimson hover:text-cream disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-wine-900"
@@ -247,7 +249,7 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
                   </span>
                   <button
                     type="button"
-                    aria-label="Add one ticket"
+                    aria-label={t('Add one ticket')}
                     onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
                     disabled={quantity >= maxQuantity || submitting}
                     className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-wine-900 ring-1 ring-wine-900/25 transition hover:bg-crimson hover:text-cream disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-wine-900"
@@ -272,27 +274,27 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
 
             <FormField
               id="customer-name"
-              label="Full name"
+              label={t('Full name')}
               autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={submitting}
-              placeholder="Alex Morgan"
+              placeholder={t('Alex Morgan')}
             />
             <FormField
               id="customer-email"
-              label="Email address"
+              label={t('Email address')}
               type="email"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={submitting}
-              placeholder="you@example.com"
+              placeholder={t('you@example.com')}
             />
             <p className="-mt-3 text-sm text-wine-900/65">
               {session
-                ? 'You are logged in: this booking will appear in your profile.'
-                : 'Use the same email later to find or cancel your booking.'}
+                ? t('You are logged in: this booking will appear in your profile.')
+                : t('Use the same email later to find or cancel your booking.')}
             </p>
 
             {formError && (
@@ -305,19 +307,22 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
             <div className="border-t-2 border-dashed border-crimson/35 pt-5">
               <div className="flex items-end justify-between gap-4">
                 <span className="pb-1 text-wine-900/70">
-                  Total{(reserved || withFares) && ` · ${ticketCount} ${ticketCount === 1 ? (reserved ? 'seat' : 'ticket') : reserved ? 'seats' : 'tickets'}`}
+                  {t('Total')}
+                  {(reserved || withFares) && ` · ${reserved ? tp(ticketCount, '{n} seat', '{n} seats') : tp(ticketCount, '{n} ticket', '{n} tickets')}`}
                 </span>
                 <div className="text-right">
                   <span className="block font-display text-4xl font-bold text-wine-900">
                     {totalLabel}
                   </span>
-                  {!free && !withFares && rate && ticketCount > 0 && <span className="text-xs text-wine-900/55">{formatPrice(total)} at 1 $ = {rate} ₸</span>}
+                  {!free && !withFares && rate && ticketCount > 0 && <span className="text-xs text-wine-900/55">{t('{total} at 1 $ = {rate} ₸', { total: formatPrice(total), rate: rate })}</span>}
                 </div>
               </div>
               {!free && (
                 <p className="mt-3 flex items-start gap-2 rounded-xl bg-wine-900/5 p-3 text-xs text-wine-900/70">
                   <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  Next you pay by card, Kaspi QR or Halyk QR. We hold your {reserved ? 'seats' : 'tickets'} for 10 minutes while you pay.
+                  {reserved
+                    ? t('Next you pay by card, Kaspi QR or Halyk QR. We hold your seats for 10 minutes while you pay.')
+                    : t('Next you pay by card, Kaspi QR or Halyk QR. We hold your tickets for 10 minutes while you pay.')}
                 </p>
               )}
             </div>
@@ -329,12 +334,12 @@ export default function CheckoutModal({ event, tier, onClose, onBooked }: Checko
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {submitting
-                ? 'Reserving your tickets...'
+                ? t('Reserving your tickets...')
                 : reserved && seatIds.length === 0
-                  ? 'Choose your seats'
+                  ? t('Choose your seats')
                   : free
-                    ? 'Confirm free booking'
-                    : 'Continue to payment'}
+                    ? t('Confirm free booking')
+                    : t('Continue to payment')}
             </button>
         </form>
       </div>
@@ -354,19 +359,20 @@ interface FarePickerProps {
 }
 
 function FarePicker({ fares, countOf, canAdd, onChange, seatMode, seatCount, disabled }: FarePickerProps) {
+  useI18n(); // re-render when the language changes
   const stepper =
     'flex h-9 w-9 items-center justify-center rounded-full bg-white text-wine-900 ring-1 ring-wine-900/25 transition hover:bg-crimson hover:text-cream disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-wine-900';
   return (
     <fieldset className="rounded-2xl bg-white/60 p-4 ring-1 ring-wine-900/15">
-      <legend className="sr-only">Ticket types</legend>
+      <legend className="sr-only">{t('Ticket types')}</legend>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="font-medium text-wine-900">Ticket types</p>
+        <p className="font-medium text-wine-900">{t('Ticket types')}</p>
         <p className="text-xs text-wine-900/60">
           {seatMode
             ? seatCount === 0
-              ? 'Choose seats first'
-              : `${fares[0].name} by default, change any seat to another type`
-            : 'Up to 10 tickets'}
+              ? t('Choose seats first')
+              : t('{fare} by default, change any seat to another type', { fare: t(fares[0].name) })
+            : t('Up to 10 tickets')}
         </p>
       </div>
       <ul className="mt-3 divide-y divide-wine-900/10">
@@ -377,9 +383,9 @@ function FarePicker({ fares, countOf, canAdd, onChange, seatMode, seatCount, dis
             <li key={fare.id} className="flex items-center justify-between gap-4 py-3">
               <div className="min-w-0">
                 <p className="font-semibold text-wine-900">
-                  {fare.name} <span className="ml-1 font-display font-bold text-crimson">{fare.price_kzt === 0 ? 'Free' : formatKzt(fare.price_kzt)}</span>
+                  {t(fare.name)} <span className="ml-1 font-display font-bold text-crimson">{fare.price_kzt === 0 ? t('Free') : formatKzt(fare.price_kzt)}</span>
                 </p>
-                {fare.note && <p className="text-xs text-wine-900/60">{fare.note}</p>}
+                {fare.note && <p className="text-xs text-wine-900/60">{t(fare.note)}</p>}
               </div>
               {auto ? (
                 <span className="w-24 text-center text-lg font-semibold tabular-nums text-wine-900" aria-live="polite">
@@ -387,11 +393,11 @@ function FarePicker({ fares, countOf, canAdd, onChange, seatMode, seatCount, dis
                 </span>
               ) : (
                 <div className="flex items-center gap-2">
-                  <button type="button" aria-label={`One ${fare.name} ticket less`} disabled={disabled || count === 0} onClick={() => onChange(fare, count - 1)} className={stepper}>
+                  <button type="button" aria-label={t('One {fare} ticket less', { fare: t(fare.name) })} disabled={disabled || count === 0} onClick={() => onChange(fare, count - 1)} className={stepper}>
                     <Minus className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <span className="w-6 text-center text-lg font-semibold tabular-nums text-wine-900" aria-live="polite">{count}</span>
-                  <button type="button" aria-label={`One ${fare.name} ticket more`} disabled={disabled || !canAdd(fare)} onClick={() => onChange(fare, count + 1)} className={stepper}>
+                  <button type="button" aria-label={t('One {fare} ticket more', { fare: t(fare.name) })} disabled={disabled || !canAdd(fare)} onClick={() => onChange(fare, count + 1)} className={stepper}>
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>

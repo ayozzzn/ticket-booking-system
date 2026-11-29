@@ -1,3 +1,4 @@
+import { getLang, intlLocale } from '@/i18n';
 import type { EventRecord } from '@/types/ticketing';
 
 /** Kazakhstan has one time zone (UTC+5) since 2024. Every day on the calendar is an Almaty day. */
@@ -37,11 +38,43 @@ export function buildMonth({ year, month }: MonthRef): (string | null)[] {
   return cells;
 }
 
-export const monthTitle = ({ year, month }: MonthRef, locale = 'en-GB') =>
-  new Date(Date.UTC(year, month, 1)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+// Kazakh dates are built here: many browsers have no Kazakh date names and show "M11" instead.
+const KK_MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+const KK_MONTHS_SHORT = ['қаң.', 'ақп.', 'нау.', 'сәу.', 'мам.', 'мау.', 'шіл.', 'там.', 'қыр.', 'қаз.', 'қар.', 'жел.'];
+const KK_WEEKDAYS = ['жексенбі', 'дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі'];
+const isKk = () => getLang() === 'kk';
 
-export const longDay = (key: string) =>
-  new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+export const monthTitle = ({ year, month }: MonthRef, locale = intlLocale()) =>
+  isKk() && locale.startsWith('kk')
+    ? `${KK_MONTHS[month]} ${year}`
+    : new Date(Date.UTC(year, month, 1)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/**
+ * A day key ("2026-11-29") as text.
+ * long:   "Sunday, 29 November" · "воскресенье, 29 ноября" · "29 қараша, жексенбі"
+ * medium: "Sun, 29 Nov 2026"    · "Вс, 29 нояб. 2026 г." · "Жс, 29 қар. 2026"
+ * short:  "29 Nov"              · "29 нояб."              · "29 қар."
+ * year:   "29 Nov 2026"         · "29 нояб. 2026 г."      · "29 қар. 2026"
+ */
+export function formatDay(key: string, style: 'long' | 'medium' | 'short' | 'year'): string {
+  const d = new Date(`${key}T12:00:00Z`);
+  if (isKk()) {
+    const day = d.getUTCDate();
+    const m = d.getUTCMonth();
+    if (style === 'long') return `${day} ${KK_MONTHS[m]}, ${KK_WEEKDAYS[d.getUTCDay()]}`;
+    if (style === 'short') return `${day} ${KK_MONTHS_SHORT[m]}`;
+    if (style === 'year') return `${day} ${KK_MONTHS_SHORT[m]} ${d.getUTCFullYear()}`;
+    return `${shortWeekday(key)}, ${day} ${KK_MONTHS_SHORT[m]} ${d.getUTCFullYear()}`;
+  }
+  const opts: Intl.DateTimeFormatOptions =
+    style === 'long' ? { weekday: 'long', day: 'numeric', month: 'long' }
+      : style === 'short' ? { day: 'numeric', month: 'short' }
+        : { day: 'numeric', month: 'short', year: 'numeric' };
+  const text = d.toLocaleDateString(intlLocale(), { ...opts, timeZone: 'UTC' });
+  return style === 'medium' ? `${shortWeekday(key)}, ${text}` : text;
+}
+
+export const longDay = (key: string) => formatDay(key, 'long');
 
 export function groupByDay<T extends { starts_at: string }>(events: T[]): Map<string, T[]> {
   const map = new Map<string, T[]>();
@@ -52,6 +85,20 @@ export function groupByDay<T extends { starts_at: string }>(events: T[]): Map<st
   return map;
 }
 
+/** Month name alone: "November", "ноябрь", "қараша". */
+export const monthName = ({ year, month }: MonthRef) =>
+  isKk() ? KK_MONTHS[month] : new Date(Date.UTC(year, month, 1)).toLocaleDateString(intlLocale(), { month: 'long', timeZone: 'UTC' });
+/** Short weekday of a day key: "Mon", "пн", "дс". */
+// Own short names: some browsers have no short Kazakh weekdays and fall back to English.
+const SHORT_WEEKDAYS: Record<string, string[]> = {
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  ru: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+  kk: ['Жс', 'Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб'],
+};
+export const shortWeekday = (key: string) =>
+  SHORT_WEEKDAYS[getLang()][new Date(`${key}T12:00:00Z`).getUTCDay()];
+
+// Admin calendar only (English admin panel).
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const PALETTE = ['#9b1c2c', '#c2410c', '#0f766e', '#6d28d9', '#b45309', '#1d4ed8', '#be185d', '#4d7c0f'];

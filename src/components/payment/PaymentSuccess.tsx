@@ -5,6 +5,7 @@ import { formatEventDate, formatEventTime, formatKzt } from '@/lib/format';
 import { describeFares, sessionLabel } from '@/lib/sessions';
 import type { BookingReceipt } from '@/types/ticketing';
 
+import { t, useI18n } from '@/i18n';
 interface PaymentSuccessProps {
   receipt: BookingReceipt;
   loggedIn: boolean;
@@ -15,6 +16,7 @@ const CONFETTI = ['#9b1c2c', '#d8a48f', '#c42a3c', '#4a0d14', '#f4e8df', '#d8a48
 
 /** Big animated check, a few paper pieces, and the ticket with a QR the guard can scan. */
 export default function PaymentSuccess({ receipt, loggedIn, onDone }: PaymentSuccessProps) {
+  useI18n(); // re-render when the language changes
   const free = (receipt.total_kzt ?? 0) === 0;
   return (
     <div className="space-y-6 text-center">
@@ -43,22 +45,22 @@ export default function PaymentSuccess({ receipt, loggedIn, onDone }: PaymentSuc
       </div>
 
       <div className="animate-fade-up">
-        <h3 className="font-display text-4xl font-bold text-wine-900">{free ? 'You are in!' : 'Payment received'}</h3>
+        <h3 className="font-display text-4xl font-bold text-wine-900">{free ? t('You are in!') : t('Payment received')}</h3>
         <p className="mt-2 text-sm text-wine-900/70">
-          {free ? 'Your free tickets are confirmed.' : 'Thank you! Your tickets are confirmed.'}{' '}
-          A copy is saved under your booking code.
+          {free ? t('Your free tickets are confirmed.') : t('Thank you! Your tickets are confirmed.')}{' '}
+          {t('A copy is saved under your booking code.')}
         </p>
       </div>
 
       {/* The ticket */}
       <div className="animate-fade-up overflow-hidden rounded-2xl bg-white text-left shadow-xl shadow-wine-900/15 ring-1 ring-wine-900/10 [animation-delay:0.15s]">
         <div className="bg-gradient-to-r from-crimson to-wine-800 px-5 py-4 text-cream">
-          <p className="text-[10px] uppercase tracking-[0.25em] text-cream/70">Kesh · admit {receipt.quantity}</p>
+          <p className="text-[10px] uppercase tracking-[0.25em] text-cream/70">{t('Kesh · admit {quantity}', { quantity: receipt.quantity })}</p>
           <p className="mt-1 font-display text-2xl font-bold leading-tight">{receipt.event_title}</p>
           <p className="text-sm text-cream/80">
             {sessionLabel(receipt)}
             {describeFares(receipt) && ` · ${describeFares(receipt)}`}
-            {receipt.seat_labels && receipt.seat_labels.length > 0 && ` · Seats ${receipt.seat_labels.join(', ')}`}
+            {receipt.seat_labels && receipt.seat_labels.length > 0 && ` · ${t('Seats {list}', { list: receipt.seat_labels.join(', ') })}`}
           </p>
         </div>
         <div className="relative grid gap-4 border-t-2 border-dashed border-crimson/35 p-5 before:absolute before:-left-3 before:-top-3 before:h-6 before:w-6 before:rounded-full before:bg-cream after:absolute after:-right-3 after:-top-3 after:h-6 after:w-6 after:rounded-full after:bg-cream sm:grid-cols-[1fr_auto]">
@@ -66,27 +68,27 @@ export default function PaymentSuccess({ receipt, loggedIn, onDone }: PaymentSuc
             <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-crimson" aria-hidden="true" />{formatEventDate(receipt.event_starts_at)} · {formatEventTime(receipt.event_starts_at)}</p>
             <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0 text-crimson" aria-hidden="true" />{receipt.event_venue}, {receipt.event_city}</p>
             <div className="pt-1">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-wine-900/50">Booking code</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-wine-900/50">{t('Booking code')}</p>
               <p className="font-mono text-xl font-semibold tracking-[0.25em]">{receipt.booking_code}</p>
             </div>
             {!free && receipt.payment && (
               <p className="text-xs text-wine-900/65">
-                Paid {formatKzt(receipt.payment.amount_kzt)} · {describePayment(receipt.payment)}
+                {t('Paid {amount_kzt} · {payment}', { amount_kzt: formatKzt(receipt.payment.amount_kzt), payment: describePayment(receipt.payment) })}
               </p>
             )}
           </div>
           <div className="mx-auto w-28 shrink-0 text-center">
-            <QrCode text={`KESH:${receipt.booking_code}`} size={112} label="Entry QR code" className="h-auto w-full rounded-lg ring-1 ring-wine-900/10" />
-            <p className="mt-1 text-[10px] text-wine-900/55">Show at the entrance</p>
+            <QrCode text={`KESH:${receipt.booking_code}`} size={112} label={t('Entry QR code')} className="h-auto w-full rounded-lg ring-1 ring-wine-900/10" />
+            <p className="mt-1 text-[10px] text-wine-900/55">{t('Show at the entrance')}</p>
           </div>
         </div>
       </div>
 
       {loggedIn && (
         <p className="text-sm text-wine-900/75">
-          Saved in your{' '}
-          <a href="#/profile" onClick={onDone} className="font-medium text-crimson underline">profile</a>
-          , where you can also cancel it.
+          {t('Saved in your{value}', { value: ' ' })}
+          <a href="#/profile" onClick={onDone} className="font-medium text-crimson underline">{t('profile')}</a>
+          {t(', where you can also cancel it.')}
         </p>
       )}
 
@@ -95,7 +97,7 @@ export default function PaymentSuccess({ receipt, loggedIn, onDone }: PaymentSuc
         onClick={onDone}
         className="group flex w-full items-center justify-center gap-2 rounded-full bg-crimson py-3.5 font-semibold text-cream transition hover:bg-crimson-bright"
       >
-        Done
+        {t('Done')}
         <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
       </button>
     </div>
