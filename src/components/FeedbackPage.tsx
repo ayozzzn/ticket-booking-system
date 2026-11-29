@@ -77,7 +77,7 @@ export default function FeedbackPage() {
             {[1,2,3,4,5].map(n => <button key={n} type="button" onClick={() => setRating(n)} aria-label={tp(n, '{n} star', '{n} stars')} aria-pressed={rating === n} className="rounded-lg p-1 transition hover:scale-110"><Star size={31} className={n <= rating ? 'fill-amber-400 text-amber-400' : 'text-stone-300'}/></button>)}
           </div>
           <label className="mt-5 block text-sm font-semibold" htmlFor="feedback-category">{t('Category')}</label>
-          <select id="feedback-category" value={category} onChange={e => setCategory(e.target.value)} className="mt-2 w-full rounded-xl border border-stone-200 bg-white p-3">{categories.map(c => <option key={c}>{t(c)}</option>)}</select>
+          <select id="feedback-category" value={category} onChange={e => setCategory(e.target.value)} className="mt-2 w-full rounded-xl border border-stone-200 bg-white p-3">{categories.map(c => <option key={c} value={c}>{t(c)}</option>)}</select>
           <label className="mt-5 block text-sm font-semibold" htmlFor="feedback-comment">{t('Your feedback')}</label>
           <textarea id="feedback-comment" required minLength={10} maxLength={1000} rows={5} value={comment} onChange={e => setComment(e.target.value)} placeholder={t('What did you like? What can we improve?')} className="mt-2 w-full resize-y rounded-xl border border-stone-200 p-3 outline-none focus:border-rose-700"/>
           <p className="mt-1 text-right text-xs text-stone-500">{comment.length}/1000</p>
