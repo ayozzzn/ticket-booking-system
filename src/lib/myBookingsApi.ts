@@ -1,7 +1,7 @@
-import { t } from '@/i18n';
+import { getLang, t } from '@/i18n';
 import { apiRequest } from '@/lib/apiClient';
 import { supabase } from '@/lib/supabase';
-import type { BookingReceipt } from '@/types/ticketing';
+import type { BookingReceipt, TransferResult } from '@/types/ticketing';
 
 export interface Profile {
   id: string;
@@ -23,6 +23,12 @@ export async function cancelMyBooking(code: string): Promise<BookingReceipt> {
     throw new Error(t('Invalid cancellation response from backend.'));
   return data as BookingReceipt;
 }
+
+/** Give one of the signed-in user's bookings to another person. */
+export const transferMyBooking = (code: string, newName: string, newEmail: string) =>
+  apiRequest<TransferResult>('/api/bookings/my/transfer', {
+    method: 'POST', body: JSON.stringify({ code, newName, newEmail, lang: getLang() }),
+  }, true);
 
 export async function fetchProfile(): Promise<Profile | null> {
   const { data, error } = await supabase

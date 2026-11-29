@@ -32,6 +32,8 @@ If PowerShell blocks npm scripts, use `npm.cmd install` and `npm.cmd run dev`.
 | POST | `/api/bookings/lookup` | `{ "code": "BOOKING_CODE", "email": "test@example.com" }` |
 | POST | `/api/bookings/cancel` | `{ "code": "BOOKING_CODE", "email": "test@example.com" }` |
 | GET | `/api/bookings/my` | `Authorization: Bearer <Supabase user access token>` |
+| POST | `/api/bookings/transfer` | `{ "code": "BOOKING_CODE", "email": "...", "newName": "...", "newEmail": "...", "lang": "ru" }` |
+| POST | `/api/bookings/my/transfer` | Bearer token, `{ "code": "BOOKING_CODE", "newName": "...", "newEmail": "...", "lang": "ru" }` |
 
 **Warning:** Booking POST endpoints modify live data. Test on a test Supabase project or with designated test bookings. Cancellation uses the existing project's code+email RPC; evaluate that security model before real production use.
 
@@ -53,6 +55,18 @@ If PowerShell blocks npm scripts, use `npm.cmd install` and `npm.cmd run dev`.
    seat map and the price of each ticket type in tenge (Adult, Student, Child, add more if needed).
 5. Customers pick a session on the movie page (filter by cinema, time of day, format; sort by cinema or time),
    choose seats, set the ticket type of each seat and pay. Concert ticket types (VIP, Standard...) work as before.
+
+## Ticket transfer
+1. Run `supabase/migrations/20261130100000_ticket_transfer.sql` (after all older migrations), then `supabase/tests/transfer_checks.sql`.
+2. A confirmed booking can be given to another person once, before the event starts, from "My tickets" or "Find my booking".
+3. The booking gets a new code and the old one stops working. A transferred booking cannot be cancelled or transferred again.
+4. The new code is emailed to the new holder only; the sender never sees it. A failed email is retried (up to 20 times).
+
+### Gmail setup
+1. Use a separate Gmail account for the site. Turn on 2-Step Verification, then create an app password (Google Account > Security > App passwords).
+2. Set `GMAIL_USER` and `GMAIL_APP_PASSWORD` in `.env` (or in the hosting settings) and restart. Without them transfer is switched off.
+3. The server needs outgoing port 465. Render free web services block SMTP ports.
+4. Gmail limits how many emails an account may send per day; for real traffic use an email service.
 
 ## Important: integration and deployment are still separate tasks
 - The existing React frontend **still calls Supabase directly**. Adding this server alone does not make frontend requests use Express. To integrate, change the relevant functions in `src/lib/bookingApi.ts` and `src/lib/myBookingsApi.ts` to use `fetch` against the backend base URL (and pass Supabase access tokens for authenticated routes).

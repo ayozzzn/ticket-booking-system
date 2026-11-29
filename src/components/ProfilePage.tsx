@@ -10,7 +10,7 @@ import { formatEventDate, formatEventTime, formatKzt, formatPrice } from '@/lib/
 import { fetchMyBookings, fetchProfile, updateProfileName } from '@/lib/myBookingsApi';
 import { supabase } from '@/lib/supabase';
 import { describeFares, sessionLabel } from '@/lib/sessions';
-import type { BookingReceipt } from '@/types/ticketing';
+import type { BookingReceipt, TransferResult } from '@/types/ticketing';
 
 import { t, tp, useI18n } from '@/i18n';
 type TabId = 'upcoming' | 'past' | 'cancelled';
@@ -96,6 +96,14 @@ export default function ProfilePage() {
       setNotice(`${t('Booking {code} was cancelled.', { code: updated.booking_code })} ${tickets}${refund}`);
       setTab('cancelled');
     }
+  }
+
+  function handleTransferred(result: TransferResult) {
+    setOpenCode(null);
+    setNotice(result.email_sent
+      ? t('The ticket was transferred to {name} and emailed to {email}.', { name: result.customer_name, email: result.customer_email })
+      : t('The ticket is transferred, but the email has not been sent yet. We will keep trying automatically.'));
+    void load(); // the booking leaves this account (or returns without the cancel button)
   }
 
   async function handleSaveName(e: FormEvent) {
@@ -340,6 +348,7 @@ export default function ProfilePage() {
                     email={user.email ?? undefined}
                     accountMode
                     onUpdated={handleUpdated}
+                    onTransferred={handleTransferred}
                   />
                 </div>
               )}

@@ -1,5 +1,6 @@
+import { getLang } from '@/i18n';
 import { apiRequest, errorKey } from '@/lib/apiClient';
-import type { BookingReceipt, EventRecord, Seat } from '@/types/ticketing';
+import type { BookingReceipt, EventRecord, Seat, TransferResult } from '@/types/ticketing';
 
 const EVENT_SELECT = '*, ticket_tiers(*)';
 
@@ -101,6 +102,12 @@ export async function cancelBooking(code: string, email: string): Promise<Bookin
   if (!isBookingReceipt(data)) throw new Error('Invalid cancellation response from backend.');
   return data;
 }
+
+/** Guest flow: the booking code and email prove ownership. */
+export const transferBooking = (code: string, email: string, newName: string, newEmail: string) =>
+  apiRequest<TransferResult>('/api/bookings/transfer', {
+    method: 'POST', body: JSON.stringify({ code, email, newName, newEmail, lang: getLang() }),
+  });
 
 function isBookingReceipt(value: unknown): value is BookingReceipt {
   if (typeof value !== 'object' || value === null) return false;

@@ -114,6 +114,8 @@ export interface BookingReceipt {
   /** While 'pending': the tickets are held until this moment. */
   hold_expires_at?: string | null;
   payment?: PaymentInfo | null;
+  /** This booking was given to the current holder by someone else: no cancel, no second transfer. */
+  transferred?: boolean;
   /** What a cancellation would refund right now (paid bookings only). */
   refund_quote?: { percent: number; kzt: number } | null;
   /** Seats of a reserved-seating booking, e.g. ["C7", "C8"]. Empty or missing for general admission. */
@@ -124,6 +126,14 @@ export interface BookingReceipt {
   format?: string | null;
   cinema_address?: string | null;
   event_id?: string;
+}
+/** What the sender gets back after a transfer. The new code goes only to the new holder, by email. */
+export interface TransferResult {
+  old_code: string;
+  customer_name: string;
+  customer_email: string;
+  /** false = Gmail did not take the message yet, the server will try again. */
+  email_sent: boolean;
 }
 export type ReviewMood = '😍' | '🤩' | '😂' | '😱' | '😢' | '😴';
 export type ReviewReaction = '👍' | '❤️' | '😂' | '🔥';

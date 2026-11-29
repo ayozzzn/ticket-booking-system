@@ -5,10 +5,13 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createClient } from '@supabase/supabase-js';
 import { registerPaymentRoutes } from './payments/routes.js';
+import { createGmailMailer } from './mail/gmail.js';
+import { registerTransferRoutes } from './transfers.js';
 
 const {
   SUPABASE_URL, SUPABASE_ANON_KEY, FRONTEND_ORIGIN, PORT = '3001',
   PAYMENT_DB_SECRET, PAYMENT_MODE = 'sandbox', PAYMENT_WEBHOOK_SECRET,
+  GMAIL_USER, GMAIL_APP_PASSWORD, PUBLIC_SITE_URL,
 } = process.env;
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !FRONTEND_ORIGIN) {
   console.error('Missing SUPABASE_URL, SUPABASE_ANON_KEY or FRONTEND_ORIGIN in .env');
@@ -56,6 +59,14 @@ const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch
 
 const { settleRefund, startBackgroundJobs } = registerPaymentRoutes(app, {
   db, secret: PAYMENT_DB_SECRET, mode: PAYMENT_MODE, webhookSecret: PAYMENT_WEBHOOK_SECRET, limited: payLimited,
+});
+
+// Ticket transfer: the new holder gets the new code by email.
+const mailer = createGmailMailer({ user: GMAIL_USER, password: GMAIL_APP_PASSWORD });
+if (!mailer.configured) console.warn('GMAIL_USER / GMAIL_APP_PASSWORD are not set: ticket transfer is switched off.');
+const transfers = registerTransferRoutes(app, {
+  db, clientFor, secret: PAYMENT_DB_SECRET, mailer, limited,
+  siteUrl: PUBLIC_SITE_URL || FRONTEND_ORIGIN.split(',')[0].trim(),
 });
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'kesh-backend' }));
@@ -279,4 +290,5 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: 'Server error' });
 });
 startBackgroundJobs(); // releases expired holds and retries pending refunds every minute
+transfers.startBackgroundJobs(); // retries ticket emails that did not go out
 app.listen(Number(PORT), () => console.log(`Kesh backend: http://localhost:${PORT}/api/health (payments: ${PAYMENT_MODE})`));

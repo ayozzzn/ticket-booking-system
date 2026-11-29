@@ -10,7 +10,7 @@ export type CancelEligibility = { allowed: true } | { allowed: false; reason: st
 
 /** UI-side check. The database enforces the same rules, so this only improves the experience. */
 export function getCancelEligibility(
-  booking: Pick<BookingReceipt, 'status' | 'event_starts_at'>,
+  booking: Pick<BookingReceipt, 'status' | 'event_starts_at' | 'transferred'>,
   now: Date = new Date(),
 ): CancelEligibility {
   if (isCancelled(booking)) {
@@ -20,6 +20,9 @@ export function getCancelEligibility(
     return { allowed: false, reason: t('This reservation expired because it was not paid in time.') };
   }
   if (booking.status === 'pending') return { allowed: true }; // giving up an unpaid reservation is always possible
+  if (booking.transferred) {
+    return { allowed: false, reason: t('This ticket was transferred to you, so it cannot be cancelled or transferred again.') };
+  }
   if (new Date(booking.event_starts_at).getTime() <= now.getTime()) {
     return {
       allowed: false,
@@ -27,6 +30,15 @@ export function getCancelEligibility(
     };
   }
   return { allowed: true };
+}
+
+/** UI-side check for giving a ticket to another person. The database enforces the same rules. */
+export function canTransfer(
+  booking: Pick<BookingReceipt, 'status' | 'event_starts_at' | 'transferred'>,
+  now: Date = new Date(),
+): boolean {
+  const confirmed = booking.status === 'confirmed' || booking.status === null;
+  return confirmed && !booking.transferred && new Date(booking.event_starts_at).getTime() > now.getTime();
 }
 
 /** "3 days 4 h", "5 h 20 min", "12 min" */
