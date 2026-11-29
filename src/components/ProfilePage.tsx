@@ -1,3 +1,4 @@
+import CashbackCard from '@/components/CashbackCard';
 import { CalendarDays, Loader2, LogOut, MapPin } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import BookingActions from '@/components/BookingActions';
@@ -214,6 +215,8 @@ export default function ProfilePage() {
           {t('Log out')}
         </button>
       </section>
+
+      <CashbackCard key={user.id} userId={user.id} revision={bookings} />
 
       <h2 className="mt-10 font-display text-4xl font-bold text-gold">{t('My tickets')}</h2>
 
