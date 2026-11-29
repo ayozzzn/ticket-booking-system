@@ -7,6 +7,8 @@ export type Route =
   | { name: 'admin' }
   | { name: 'register' }
   | { name: 'login' }
+  | { name: 'forgot-password' }
+  | { name: 'reset-password' }
   | { name: 'profile' }
   | { name: 'feedback' };
 
@@ -33,6 +35,10 @@ function parseHash(hash: string): Route {
       return { name: 'register' };
     case 'login':
       return { name: 'login' };
+    case 'forgot-password':
+      return { name: 'forgot-password' };
+    case 'reset-password':
+      return { name: 'reset-password' };
     case 'profile':
     case 'my-bookings': // old link, kept so nothing breaks
       return { name: 'profile' };

@@ -107,6 +107,11 @@ export default function LoginPage() {
               {showPassword ? t('Hide') : t('Show')}
             </button>
           </div>
+          <div className="mt-2 text-right">
+            <a href="#/forgot-password" className="text-sm font-medium text-crimson underline">
+              {t('Forgot password?')}
+            </a>
+          </div>
         </div>
 
         {error && (
