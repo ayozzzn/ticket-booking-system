@@ -40,7 +40,7 @@ export default function BookingLookupPage() {
       <p className="text-base font-medium text-cream-dim">{t('Bought without an account?')}</p>
       <h1 className="mt-3 font-display text-5xl font-bold leading-tight text-gold">{t('Find my booking')}</h1>
       <p className="mt-4 text-cream-dim">
-        {t('Enter the booking code from your confirmation and the email you booked with. You can also finish a payment or cancel here.')}
+        {t('Enter the booking code from your confirmation and the email you booked with. You can also finish a payment, transfer or cancel here.')}
       </p>
 
       <form
@@ -97,7 +97,16 @@ export default function BookingLookupPage() {
         {status === 'found' && receipt && (
           <div className="animate-fade-up space-y-8 rounded-3xl bg-cream p-6 text-wine-900 shadow-xl shadow-black/40 sm:p-8">
             <BookingReceiptCard receipt={receipt} />
-            <BookingActions receipt={receipt} onUpdated={setReceipt} />
+            <BookingActions
+              receipt={receipt}
+              onUpdated={setReceipt}
+              onTransferred={() => {
+                // The old code no longer works, so the old ticket must leave the screen.
+                setReceipt(null);
+                setCode('');
+                setStatus('idle');
+              }}
+            />
           </div>
         )}
       </div>

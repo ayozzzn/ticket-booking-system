@@ -1,17 +1,20 @@
-import { ArrowRight, Banknote, CheckCircle2, Clock, CreditCard, Info, Ticket, TimerOff, XCircle } from 'lucide-react';
+import { ArrowRight, Banknote, CheckCircle2, Clock, CreditCard, Info, Ticket, TimerOff, UserRoundPlus, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import CancelBookingDialog from '@/components/CancelBookingDialog.tsx';
 import HoldTimer from '@/components/payment/HoldTimer';
 import PaymentModal from '@/components/payment/PaymentModal';
-import { describePayment, effectiveStatus, getCancelEligibility, timeUntil } from '@/lib/bookingStatus';
+import TransferBookingDialog from '@/components/TransferBookingDialog';
+import { canTransfer, describePayment, effectiveStatus, getCancelEligibility, timeUntil } from '@/lib/bookingStatus';
 import { formatEventDate, formatEventTime, formatKzt } from '@/lib/format';
-import type { BookingReceipt } from '@/types/ticketing';
+import type { BookingReceipt, TransferResult } from '@/types/ticketing';
 
 import { t, tp, useI18n } from '@/i18n';
 interface BookingActionsProps {
   receipt: BookingReceipt;
   /** Called with the fresh booking after a successful cancellation. */
   onUpdated: (receipt: BookingReceipt) => void;
+  /** Called when the sender closes the transfer dialog after success: the booking is no longer theirs. */
+  onTransferred: (result: TransferResult) => void;
   /** Optional: email to use for cancellation (guest lookup flow). */
   email?: string;
   /** When true the booking is cancelled through the signed-in account (profile page). */
@@ -29,10 +32,11 @@ function useNow(intervalMs = 30_000) {
 
 const stamp = (iso: string) => `${formatEventDate(iso)} · ${formatEventTime(iso)}`;
 
-export default function BookingActions({ receipt, onUpdated, email, accountMode }: BookingActionsProps) {
+export default function BookingActions({ receipt, onUpdated, onTransferred, email, accountMode }: BookingActionsProps) {
   useI18n(); // re-render when the language changes
   const now = useNow();
   const [open, setOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   // The payment dialog keeps the booking as it was when it opened, so its success screen survives the page update.
   const [payTarget, setPayTarget] = useState<BookingReceipt | null>(null);
   const [justCancelled, setJustCancelled] = useState(false);
@@ -54,6 +58,14 @@ export default function BookingActions({ receipt, onUpdated, email, accountMode 
           accountMode={accountMode}
           onClose={() => setOpen(false)}
           onCancelled={handleCancelled}
+        />
+      )}
+      {transferOpen && (
+        <TransferBookingDialog
+          receipt={receipt}
+          accountMode={accountMode}
+          onClose={() => setTransferOpen(false)}
+          onTransferred={onTransferred}
         />
       )}
       {payTarget && (
@@ -191,7 +203,7 @@ export default function BookingActions({ receipt, onUpdated, email, accountMode 
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-stone-500" aria-hidden="true" />
         )}
         <div>
-          <p className="text-sm font-medium text-stone-900">{eligibility.allowed ? t('Plans changed?') : t('Cancellation is closed')}</p>
+          <p className="text-sm font-medium text-stone-900">{eligibility.allowed ? t('Plans changed?') : receipt.transferred ? t('Transferred ticket') : t('Cancellation is closed')}</p>
           <p className="mt-0.5 text-sm text-stone-600">
             {eligibility.allowed
               ? `${t('You can cancel this booking until the event starts (in {time}).', { time: timeUntil(receipt.event_starts_at, now) })}${
@@ -201,6 +213,17 @@ export default function BookingActions({ receipt, onUpdated, email, accountMode 
           </p>
         </div>
       </div>
+
+      {canTransfer(receipt, now) && (
+        <button
+          type="button"
+          onClick={() => setTransferOpen(true)}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-crimson py-3 text-sm font-semibold text-cream transition hover:bg-crimson-bright focus:outline-none focus-visible:ring-4 focus-visible:ring-crimson/30"
+        >
+          <UserRoundPlus className="h-4 w-4" aria-hidden="true" />
+          {t('Transfer to another person')}
+        </button>
+      )}
 
       {eligibility.allowed && (
         <button
