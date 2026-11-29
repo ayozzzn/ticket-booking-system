@@ -149,6 +149,12 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
         </div>
       </div>
 
+      {session?.user && total >= 10 && (
+        <p className="rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
+          {tr('Earn up to {amount} cashback (10%) on eligible paid tickets.', { amount: formatKzt(Math.floor(total / 10)) })}
+        </p>
+      )}
+
       <HoldTimer holdExpiresAt={receipt.hold_expires_at} onExpire={handleExpire} />
 
       {/* Method tabs */}
