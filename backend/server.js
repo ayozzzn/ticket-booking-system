@@ -6,12 +6,13 @@ import rateLimit from 'express-rate-limit';
 import { createClient } from '@supabase/supabase-js';
 import { registerPaymentRoutes } from './payments/routes.js';
 import { createGmailMailer } from './mail/gmail.js';
+import { createScriptMailer } from './mail/appsScript.js';
 import { registerTransferRoutes } from './transfers.js';
 
 const {
   SUPABASE_URL, SUPABASE_ANON_KEY, FRONTEND_ORIGIN, PORT = '3001',
   PAYMENT_DB_SECRET, PAYMENT_MODE = 'sandbox', PAYMENT_WEBHOOK_SECRET,
-  GMAIL_USER, GMAIL_APP_PASSWORD, PUBLIC_SITE_URL,
+  GMAIL_USER, GMAIL_APP_PASSWORD, MAIL_SCRIPT_URL, MAIL_SCRIPT_SECRET, PUBLIC_SITE_URL,
 } = process.env;
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !FRONTEND_ORIGIN) {
   console.error('Missing SUPABASE_URL, SUPABASE_ANON_KEY or FRONTEND_ORIGIN in .env');
@@ -62,8 +63,19 @@ const { settleRefund, startBackgroundJobs } = registerPaymentRoutes(app, {
 });
 
 // Ticket transfer: the new holder gets the new code by email.
-const mailer = createGmailMailer({ user: GMAIL_USER, password: GMAIL_APP_PASSWORD });
-if (!mailer.configured) console.warn('GMAIL_USER / GMAIL_APP_PASSWORD are not set: ticket transfer is switched off.');
+// MAIL_SCRIPT_URL sends over HTTPS (works where SMTP is blocked); otherwise Gmail SMTP is used.
+const mailer = MAIL_SCRIPT_URL
+  ? createScriptMailer({ url: MAIL_SCRIPT_URL, secret: MAIL_SCRIPT_SECRET })
+  : createGmailMailer({ user: GMAIL_USER, password: GMAIL_APP_PASSWORD });
+const mailVia = MAIL_SCRIPT_URL ? 'Google Apps Script' : 'Gmail SMTP';
+if (!mailer.configured) {
+  console.warn(`Email (${mailVia}) is not set up correctly: ticket transfer is switched off.`);
+} else {
+  mailer.verify().then(
+    () => console.log(`Email: ready (${mailVia})`),
+    (err) => console.warn(`Email check failed (${mailVia}):`, err.message),
+  );
+}
 const transfers = registerTransferRoutes(app, {
   db, clientFor, secret: PAYMENT_DB_SECRET, mailer, limited,
   siteUrl: PUBLIC_SITE_URL || FRONTEND_ORIGIN.split(',')[0].trim(),

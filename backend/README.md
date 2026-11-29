@@ -65,8 +65,18 @@ If PowerShell blocks npm scripts, use `npm.cmd install` and `npm.cmd run dev`.
 ### Gmail setup
 1. Use a separate Gmail account for the site. Turn on 2-Step Verification, then create an app password (Google Account > Security > App passwords).
 2. Set `GMAIL_USER` and `GMAIL_APP_PASSWORD` in `.env` (or in the hosting settings) and restart. Without them transfer is switched off.
-3. The server needs outgoing port 465. Render free web services block SMTP ports.
+3. The server needs outgoing port 465. Render free web services block SMTP ports: use Apps Script (below).
 4. Gmail limits how many emails an account may send per day; for real traffic use an email service.
+
+### Google Apps Script setup (for hosts that block SMTP)
+1. Open https://script.google.com with the sender Gmail account, create a project and replace its code with `mail/google-apps-script.gs`.
+2. Put a random secret (20+ characters) into the `SECRET` line and save. Do not commit that value.
+3. Run the `authorize` function once and allow sending email.
+4. Deploy > New deployment > Web app. Execute as: **Me**. Who has access: **Anyone**. Copy the URL ending in `/exec`.
+5. Set `MAIL_SCRIPT_URL` and `MAIL_SCRIPT_SECRET` on the server and restart. The log shows `Email: ready (Google Apps Script)`.
+6. After changing the script, publish it again: Deploy > Manage deployments > Edit > New version.
+
+A gmail.com account may send to about 100 recipients per day this way.
 
 ## Important: integration and deployment are still separate tasks
 - The existing React frontend **still calls Supabase directly**. Adding this server alone does not make frontend requests use Express. To integrate, change the relevant functions in `src/lib/bookingApi.ts` and `src/lib/myBookingsApi.ts` to use `fetch` against the backend base URL (and pass Supabase access tokens for authenticated routes).

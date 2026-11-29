@@ -4,6 +4,7 @@
 //        GMAIL_APP_PASSWORD=16 letters from Google Account > Security > App passwords
 //        (needs 2-Step Verification; the normal account password does not work)
 // Note: some hosts block outgoing SMTP ports on free plans, for example Render free web services.
+// There, use appsScript.js instead.
 
 import crypto from 'node:crypto';
 import tls from 'node:tls';
