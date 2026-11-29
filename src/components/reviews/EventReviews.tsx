@@ -14,6 +14,7 @@ const SORTS: { id: SortMode; label: string }[] = [
   { id: 'low', label: 'Lowest' },
   { id: 'liked', label: 'Most liked' },
 ];
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const AVATAR_COLORS = ['bg-crimson', 'bg-amber-600', 'bg-teal-700', 'bg-violet-700', 'bg-rose-600', 'bg-sky-700'];
 const avatarColor = (name: string) => AVATAR_COLORS[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATAR_COLORS.length];
 const reactionTotal = (r: EventReview) => Object.values(r.reactions).reduce((n, v) => n + (v ?? 0), 0);
@@ -56,6 +57,7 @@ export default function EventReviews({ eventId, eventTitle, onSummaryChange }: P
   // list
   const [sort, setSort] = useState<SortMode>('newest');
   const [starFilter, setStarFilter] = useState<number | null>(null);
+  const [weekOnly, setWeekOnly] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [popping, setPopping] = useState<string>(''); // `${reviewId}:${emoji}` that just got pressed
   const [actionError, setActionError] = useState('');
@@ -151,7 +153,12 @@ export default function EventReviews({ eventId, eventTitle, onSummaryChange }: P
   }
 
   const list = useMemo(() => {
-    const rows = (data?.reviews ?? []).filter((r) => !r.mine && (starFilter === null || r.rating === starFilter));
+    const now = Date.now();
+    const rows = (data?.reviews ?? []).filter(
+      (r) => !r.mine
+        && (starFilter === null || r.rating === starFilter)
+        && (!weekOnly || now - new Date(r.created_at).getTime() <= WEEK_MS),
+    );
     const by: Record<SortMode, (a: EventReview, b: EventReview) => number> = {
       newest: (a, b) => b.created_at.localeCompare(a.created_at),
       top: (a, b) => b.rating - a.rating || b.created_at.localeCompare(a.created_at),
@@ -159,7 +166,7 @@ export default function EventReviews({ eventId, eventTitle, onSummaryChange }: P
       liked: (a, b) => reactionTotal(b) - reactionTotal(a) || b.created_at.localeCompare(a.created_at),
     };
     return rows.sort(by[sort]);
-  }, [data, sort, starFilter]);
+  }, [data, sort, starFilter, weekOnly]);
 
   const summary = data?.summary;
   const count = summary?.count ?? 0;
@@ -361,11 +368,17 @@ export default function EventReviews({ eventId, eventTitle, onSummaryChange }: P
                     </button>
                   ))}
                 </div>
-                {starFilter !== null && (
-                  <button type="button" onClick={() => setStarFilter(null)} className="rounded-full bg-cream/10 px-4 py-2 text-sm font-semibold text-cream hover:bg-cream/20">
-                    {t('Only {starFilter}★ · show all ✕', { starFilter: starFilter })}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" aria-pressed={weekOnly} onClick={() => setWeekOnly((v) => !v)}
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${weekOnly ? 'bg-crimson text-cream' : 'bg-cream/10 text-cream hover:bg-cream/20'}`}>
+                    {t('This week')}
                   </button>
-                )}
+                  {starFilter !== null && (
+                    <button type="button" onClick={() => setStarFilter(null)} className="rounded-full bg-cream/10 px-4 py-2 text-sm font-semibold text-cream hover:bg-cream/20">
+                      {t('Only {starFilter}★ · show all ✕', { starFilter: starFilter })}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -378,7 +391,7 @@ export default function EventReviews({ eventId, eventTitle, onSummaryChange }: P
                 <p className="mt-1 text-cream-dim">{t('Be the first to tell others how it was.')}</p>
               </div>
             ) : list.length === 0 && !mine ? (
-              <p className="text-cream-dim">{t('No {starFilter}-star reviews.', { starFilter: starFilter })}</p>
+              <p className="text-cream-dim">{t('No reviews match these filters.')}</p>
             ) : (
               <ul className="space-y-4">
                 {list.map((r) => (

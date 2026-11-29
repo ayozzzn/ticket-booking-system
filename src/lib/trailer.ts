@@ -1,4 +1,3 @@
-/** Returns the 11-character YouTube video id from a normal YouTube link, or null if it is not one. */
 export function getYouTubeId(url: string | null | undefined): string | null {
   if (!url) return null;
   try {

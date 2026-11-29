@@ -7,7 +7,7 @@ interface Props {
   sessionCounts: Map<string, number>;
   onSaved: (message: string) => Promise<void> | void;
   onError: (message: string) => void;
-}
+} 
 
 const empty = { name: '', address: '', city: 'Almaty', is_active: true };
 
@@ -84,3 +84,4 @@ export default function AdminCinemas({ cinemas, sessionCounts, onSaved, onError 
     </div>
   );
 }
+  

@@ -264,6 +264,16 @@ app.post('/api/feedback', limited, asyncRoute(async (req, res) => {
   if (error) return sendError(res, error);
   res.status(201).json(data);
 }));
+
+app.delete('/api/feedback/:id', limited, asyncRoute(async (req, res) => {
+  if (!uuidOk(req.params.id)) return res.status(400).json({ error: 'Invalid feedback ID' });
+  const token = await requireUser(req, res);
+  if (!token) return;
+  const { error } = await clientFor(token).rpc('delete_site_feedback', { p_id: req.params.id });
+  if (error) return sendError(res, error);
+  res.json({ deleted: true });
+}));
+
 app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(err.status || 500).json({ error: 'Server error' });
