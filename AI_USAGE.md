@@ -27,3 +27,11 @@ What I learned: AI gives a working first version fast, but I had to run every pa
 | Architecture diagram and docs | Claude | Draft of `docs/ARCHITECTURE.md`, `docs/architecture.dot` and the new `docs/security.md` | Compared every statement with our code (routes, rate limits, tables, functions) and removed claims I could not confirm. |
 
 What I learned: AI writes code fast, but it does not know our real settings (Supabase URLs, Vercel, Render). Each step had to be tested on the real site.
+
+## 24B031746: Application & Development
+
+| Task | AI tool | What AI gave me | What I checked or changed |
+| :--- | :--- | :--- | :--- |
+| App version display | Claude (Anthropic) | An explanation of how `vite.config.ts` can read data from `package.json`, and advice on how to style the footer badge using Tailwind CSS. | I wrote the `VersionBadge.tsx` code myself based on the explanation. I manually updated the `vite-env.d.ts` file and tested the site to ensure the version number (v1.0.3) appeared correctly at the bottom right. |
+| Feedback filters and Russian bug | Claude (Anthropic) | The cause of the bug (the form was sending the translated Russian category name instead of the English value) and a one-line fix. | I added the `value={c}` attribute in `FeedbackPage.tsx` (line 80). I tested this by sending a review in Russian on the live site, and it appeared in the list successfully. |
+| Git merge conflict | DeepSeek | An explanation of the conflict markers and how to merge the code for `App.tsx`, `useRoute.ts` and `SiteHeader.tsx`. | I manually kept both parts in the code editor, replaced the files, ran `git add` and `git push`, and checked that both the Admin and Sign-up links work on the site. |
