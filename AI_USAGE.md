@@ -15,7 +15,7 @@ Using AI is allowed; each of us must be able to explain the code we submit.
 
 What I learned: AI gives a working first version fast, but I had to run every part on our real Supabase, Vercel and Render to find what did not work.
 
-## 24B032071: Architecture & Security
+## 24B032071: Architecture & Security (Dinara)
 
 | Task | AI tool | What AI gave me | What I checked or changed |
 |---|---|---|---|
