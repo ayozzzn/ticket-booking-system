@@ -16,7 +16,6 @@
 | 24B032071 | [turarbekova-dinara](https://github.com/turarbekova-dinara) | Architecture & Security | Architecture and security documentation, security tests, secret scan and CI check, env-based config, seat selection, password reset by email |
 | 24B032124 | [ElypMakpal ](https://github.com/ElypMakpal)| Testing, Analytics & Integration | Ticket transfer with email delivery, 2GIS location button, event detail page fixes |
 
-Each member checks and edits their own row.
 
 ## What the system does
 
