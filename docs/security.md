@@ -1,66 +1,90 @@
-# Security documentation: Stagepass
+# Security documentation: Kesh (Stagepass) ticket booking system
 
-Author: Turarbekova Dinara (Architecture & Security), Team 6
-Date: 2026-11-09
-Status: draft. Section 5 results will be added after the tests are run.
+Author: Turarbekova Dinara (24B032071), Architecture & Security, Team 6
+Version 2, 2026-11-30 (version 1: 2026-11-09)
 
 ## 1. Purpose
 
-This document describes how Stagepass protects its data: who can access what, which threats we considered, how each threat is controlled, and how we test access control.
+This document describes how the system protects its data: who can access what, which threats we considered, how each threat is controlled, how we test it, and what is still open. Architecture overview: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-## 2. Architecture
+## 2. Architecture and trust boundaries
 
-![Stagepass architecture](architecture.png)
+![Architecture](architecture.png)
 
-The React website runs in the user's browser and talks to Supabase over HTTPS. Supabase provides the API, the authentication service (Auth) and the PostgreSQL database.
-
-- Guest path: the website calls SQL functions (`create_booking`, `get_booking`, `cancel_booking`) through the Supabase API. The functions check the input and read or write the database.
-- Admin path: the admin signs in with Supabase Auth. Row Level Security (RLS) policies then check that the user exists in the `admin_users` table before allowing admin actions.
-- Customers never read the `bookings` table directly.
+- **Untrusted:** the browser and everything in the React app. Anything in the frontend (including `VITE_*` variables) is public.
+- **Trusted:** the Express backend on Render (holds the secrets), Supabase Auth and the PostgreSQL database.
+- The real protection is in the database (RLS policies, checked SQL functions, constraints). The backend adds rate limits, validation and the payment secret. Hiding a button in the website is never treated as protection.
 
 ## 3. Roles and access
 
 | Role | Can do | Cannot do | Enforced in |
 |---|---|---|---|
-| Guest (anon) | Read events and ticket types. Create a booking. Look up a booking with booking code and email. Cancel a future booking with code and email. | Read the `bookings` table. Read `admin_users` or admin views. Create, edit or delete events. | `20261101171058_create_ticket_booking_system.sql`, `20261102120000_database_improvements.sql` |
-| Registered customer (signed in, not admin) | Same as guest. See own tickets on the "My tickets" page (`get_my_bookings` filters by `auth.jwt() ->> 'email'`). | Open admin data. The account is not in `admin_users`, so no admin policy applies. | `20261102180000_admin_panel.sql`, `20261102190000_admin_panel_hardening.sql`, `src/lib/adminApi.ts`, `20261102200000_my_bookings_status.sql` |
-| Admin | Create, edit and delete events and ticket types. Read all bookings. | Change bookings directly in the table (only a SELECT policy exists). | `20261102180000_admin_panel.sql` |
+| Guest (anon) | Read events, ticket types, seat maps, reviews. Create a booking (held until paid). Pay. Look up or cancel a booking with code + email. | Read the `bookings`, `payments` or `admin_users` tables. Mark a payment as paid. Change events. | RLS on all tables; SQL functions; `backend/server.js` validation and rate limits |
+| Registered customer | Same as guest. See and cancel own tickets, transfer a ticket, write reviews, see cashback, reset own password by email. | See other customers' tickets. Open admin data. | `get_my_bookings` filters by the login token; `20261109120000_user_accounts.sql`; Supabase Auth |
+| Admin | Create, edit, delete events, sessions, cinemas, ticket types. Read all bookings. Moderate feedback. | Edit bookings or the `sold` counter by hand. Read `payment_settings`. | `admin_users` allow-list + RLS (`20261102180000_admin_panel.sql`, `..._hardening.sql`) |
+| Backend server | Call money functions (`create_payment`, `confirm_payment`, `complete_refund`, transfer emails). | Anything without the correct `PAYMENT_DB_SECRET`. | `_require_backend()` in `20261116120000_kz_payments.sql` |
 
 ## 4. Threats and controls
 
 | # | Threat | Control | Evidence | Remaining risk |
 |---|---|---|---|---|
-| 1 | Tickets are oversold | `create_booking` locks the ticket tier row (`SELECT ... FOR UPDATE`). A `CHECK` constraint keeps `sold <= capacity`. | `docs/DATABASE.md`, `supabase/tests/db_checks.sql` | The `sold` counter is denormalized. The view `v_sold_integrity` audits it. |
-| 2 | Someone reads or changes bookings directly | RLS is enabled on all tables. `bookings` has no public policy, so customers only use the functions. | `20261101171058_create_ticket_booking_system.sql` | None known for guests. |
-| 3 | Someone guesses a booking code | `get_booking` and `cancel_booking` require the booking code and the matching email. | `20261101171058_...sql`, `20261102120000_...sql` | No rate limiting. Code length and randomness still need to be reviewed. |
-| 4 | Unauthorized access to the admin panel | Supabase Auth login, membership in `admin_users`, and RLS admin policies. The check in the website is only for the interface. The real protection is the RLS policies. | `20261102180000_admin_panel.sql`, `src/lib/adminApi.ts` | One admin account with a password and no second factor. |
-| 5 | Invalid or malicious input | `CHECK` constraints (quantity 1-10, total equals unit price times quantity, valid lowercase email) and validation inside `create_booking`. A limit of 10 tickets per email per event. | `docs/DATABASE.md` (data dictionary), migration files | Free-text fields (category, venue, city) can contain typos. |
-| 6 | A secret key is exposed | The SQL comments forbid putting a `service_role` key in the frontend. The website uses the Supabase anon key, which is designed to be public and is limited by RLS. Functions use `SECURITY DEFINER` with `SET search_path = public`. | `src/lib/supabase.ts`, migration files | The URL and anon key are written directly in `src/lib/supabase.ts`. They should move to environment variables. |
-| 7 | A customer reads another customer's tickets | `get_my_bookings` is expected to return only the signed-in user's bookings. | the my_bookings migration (`20261102200000_...`) | To be verified with a two-account test (T6). |
+| 1 | Tickets or seats are sold twice | Row locks (`FOR UPDATE`) in booking functions, `CHECK (sold <= capacity)`, unique seat per booking. | `supabase/tests/seat_checks.sql` (S7), `db_checks.sql` | None found in tests. |
+| 2 | Someone reads or changes bookings / payments directly | RLS is on for all 16 tables. No write policy for non-admins on booking and payment tables. | `supabase/tests/security_checks.sql` S1, S3, S6 | None found. |
+| 3 | Someone guesses a booking code | Code = 10 random hex characters (16^10 ≈ 1.1 × 10^12 values) **and** the matching email are both required. Backend limit: 20 booking requests per 15 minutes per IP. | `get_booking`, `cancel_booking`; `backend/server.js` | The anon key lets someone call the SQL function directly and skip the backend limit. With code + email this is still not practical. |
+| 4 | Unauthorized admin access | Supabase Auth login + `admin_users` allow-list + RLS admin policies. | `admin_panel_checks.sql` (passed) | One admin, password only, no second factor. |
+| 5 | Invalid or malicious input | `CHECK` constraints, checks inside SQL functions, backend validation (UUID format, email, text length, 20 kB body limit). | migration files, `backend/server.js` | Free-text fields can contain typos. |
+| 6 | A secret or key is committed to git | Frontend config moved to env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). `.env.example` files with empty values. `.gitignore` blocks `.env.*`, `*.pem`, `*.key`. `npm run check:secrets` + GitHub Action on every pull request. | `scripts/check-secrets.mjs`, `.github/workflows/security.yml` | Old values stay in git history, see threat 7. |
+| 7 | **Leaked payment secret (found 2026-11-30)** | The real `PAYMENT_DB_SECRET` was committed in `backend/.env.example` (commit `f75cac0`) and later removed (`d65f81e`). It is still in the history, so with it anyone could call `confirm_payment` and mark a booking as paid. Fix: migration `20261130120000_rotate_backend_secret.sql` creates a new random secret inside the database (never printed to git); the new value goes only into Render env vars. | migration file, secret scan | **Open until the rotation is run in Supabase and Render** (owner: project owner + Dinara). |
+| 8 | Fake payment confirmation from outside | Money functions need the backend secret; provider webhooks are checked with HMAC. | `payments/routes.js`, `payment_checks.sql` (passed) | Depends on threat 7 being closed. |
+| 9 | Password reset abuse | Reset link is a one-time, short-lived Supabase token. The "Forgot password" page shows the same message for existing and unknown emails (no account enumeration). The new password follows the sign-up rules. Redirect URLs are limited in Supabase URL Configuration. | `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, Supabase settings | Supabase's built-in email sender has a low hourly limit. |
+| 10 | Clickjacking, MIME sniffing, data leaks in headers | Frontend: `vercel.json` headers (X-Frame-Options DENY, nosniff, HSTS, Referrer-Policy, Permissions-Policy). Backend: `helmet`, CORS allow-list, `x-powered-by` off. | `vercel.json`, `backend/server.js` | No Content-Security-Policy yet (trailers and fonts load from other sites, needs careful testing). |
+| 11 | SQL function hijacking via `search_path` | All 43 `SECURITY DEFINER` functions set `search_path = public`. | `security_checks.sql` S2 | None found. |
+| 12 | A customer reads another customer's tickets | `get_my_bookings` filters by the login token. | Test T6 | None found. |
 
 ## 5. Security tests
 
-Tested by: Dinara Turarbekova, Date: 09-11-2026
+### Manual tests (Dinara Turarbekova)
 
-| ID | Test | Expected result | Actual result | Pass / Fail |
-|---|---|---|---|---|
-| T1 | Open `#/admin` without logging in | Only the login form is shown, no data | Login form shown | Pass |
-| T2 | Find my booking with a correct code and a wrong email | Booking is not found | Not found message | Pass |
-| T3 | Find my booking with a correct code and the correct email | Booking is shown | Booking displayed | Pass |
-| T4 | Sign in with a non-admin account | Message: "This account does not have administrator access." | Access denied error | Pass |
-| T5 | Sign in as admin | Events and bookings are shown | Admin panel loaded | Pass |
-| T6 | Register two test accounts, A and B. Book with A, then open "My tickets" as B | B does not see A's tickets | Verified: turarbekovadinara15@gmail.com does not see turarbekovadinara5@gmail.com's tickets | Pass |
+| ID | Test | Expected | Actual | Date | Result |
+|---|---|---|---|---|---|
+| T1 | Open `#/admin` without logging in | Only the login form | Login form shown | 09.11 | Pass |
+| T2 | Find booking with correct code, wrong email | Not found | Not found | 09.11 | Pass |
+| T3 | Find booking with correct code and email | Booking shown | Shown | 09.11 | Pass |
+| T4 | Admin login with a non-admin account | "No administrator access" | Access denied | 09.11 | Pass |
+| T5 | Admin login with the admin account | Admin panel loads | Loaded | 09.11 | Pass |
+| T6 | Account B opens "My tickets" after A booked | B does not see A's tickets | Not visible | 09.11 | Pass |
+| T7 | Forgot password → email → link → new password (production site) | Link opens `kesh-ruddy.vercel.app/#/reset-password`, password changes | Worked after Site URL fix | 29.11 | Pass |
+| T8 | New password shorter than 8 characters (localhost) | Rejected with a message | Rejected | 29.11 | Pass |
 
-Automated checks written by the team: `supabase/tests/admin_panel_checks.sql` (anon and non-admin users cannot write events, a non-admin cannot read bookings or admin statistics, the admin can manage events, nobody can edit the `sold` counter by hand) and `supabase/tests/db_checks.sql`. Result of running them: Not run yet.
+### Automated checks
 
-## 6. Known limitations and next steps
+| ID | Check | Result | Date |
+|---|---|---|---|
+| A1 | `security_checks.sql` (S1-S7) on a local PostgreSQL 16 copy with all 19 migrations | 0 problems | 30.11 |
+| A2 | Same checks after adding 4 deliberate mistakes (RLS off, function without search_path, open write policy, readable settings) | All 4 found | 30.11 |
+| A3 | `npm run check:secrets` | Passed; finds the old hard-coded key when it is added back | 30.11 |
+| A4 | Team SQL tests on the local copy: admin panel, payments, seats + payments, sessions, reviews, transfer, seats | 7 of 8 pass | 30.11 |
+| A5 | `db_checks.sql` | Fails: its test event date is already in the past (test data problem, not a security problem). Passed to the Data & Database owner. | 30.11 |
+| A6 | Backend unit tests (`cd backend && npm test`) | 6 passed, 0 failed, 3 skipped (need a test database) | 30.11 |
 
-- Registration, login and "My tickets" were added on 2026-11-08. The access rule of `get_my_bookings` is still being reviewed.
-- The cancellation time rule should also be enforced in the database, not only in the website.
-- Add rate limiting or other protection against booking code guessing.
-- Move the Supabase URL and anon key from `src/lib/supabase.ts` to environment variables.
-- Update `docs/DATABASE.md`: it still says "No admin role yet".
-- Customer name and email are stored as plain text. Review privacy rules (data minimization, who can see them).
-- Payments are not connected. Revenue in the admin panel is booking value, not verified payment.
-- The admin account has no second factor.
+To repeat A1 on the real project: run `supabase/tests/security_checks.sql` in Supabase → SQL Editor; every query must return 0 rows.
 
+## 6. Status of the version 1 limitations
+
+| Limitation (09.11) | Status (30.11) |
+|---|---|
+| `get_my_bookings` access rule not reviewed | Done: T6 passed |
+| Cancellation time rule only in the website | Done: checked in SQL (`Bookings for events that already started cannot be cancelled.`) |
+| No protection against booking code guessing | Done: backend rate limits + code length review (threat 3) |
+| Supabase URL and anon key written in `src/lib/supabase.ts` | Done: moved to env vars |
+| `docs/DATABASE.md` says "No admin role yet" | Passed to the Data & Database owner |
+| Customer name and email stored as plain text | Open: only visible to the customer (code + email) and admins |
+| Payments not connected | Done: sandbox payments with backend secret and HMAC webhooks |
+| Admin has no second factor | Open: plan Supabase MFA (TOTP) for admin accounts |
+
+## 7. Open items before the final
+
+1. Rotate the payment secret (threat 7). Owner: project owner (Supabase + Render access) with Dinara.
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to Vercel before merging the env change.
+3. Run `security_checks.sql` on the real Supabase project and add the screenshot to the report.
+4. Admin MFA (TOTP) and a Content-Security-Policy header.

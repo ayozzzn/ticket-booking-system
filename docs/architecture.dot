@@ -1,0 +1,43 @@
+// Kesh / Stagepass system architecture with security controls.
+// Source of docs/architecture.png. Rebuild: dot -Tpng -Gdpi=150 docs/architecture.dot -o docs/architecture.png
+digraph Kesh {
+  rankdir=LR; newrank=true; splines=spline; nodesep=0.35; ranksep=0.7;
+  fontname="Helvetica"; node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#7a2030"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  label=<<b>Kesh ticket booking system: architecture and security controls</b><br/><font point-size="10">Grey area = untrusted (user's device). Everything else runs on servers we control.</font>>; labelloc=t; fontsize=14;
+
+  subgraph cluster_client { label="User's device (untrusted)"; style="filled,dashed"; fillcolor="#f2f2f2"; color="#999999";
+    customer [label="Customer / Guest", shape=ellipse, fillcolor="#fff7e6"];
+    admin    [label="Administrator", shape=ellipse, fillcolor="#fff7e6"];
+    spa [label=<<b>React + TypeScript SPA</b><br/><font point-size="9">served by Vercel over HTTPS<br/>public config only: VITE_* env vars<br/>anon key (public, limited by RLS)</font>>, fillcolor="#fde8ec"];
+  }
+
+  subgraph cluster_vercel { label="Vercel (hosting)"; style=filled; fillcolor="#eef3fb"; color="#6b88b8";
+    vercel [label=<<b>Static hosting</b><br/><font point-size="9">vercel.json security headers:<br/>nosniff, DENY framing, HSTS,<br/>Referrer- and Permissions-Policy</font>>];
+  }
+
+  subgraph cluster_render { label="Render (Node.js 20)"; style=filled; fillcolor="#eef7ee"; color="#5f9a5f";
+    api [label=<<b>Express REST API</b> /api/*<br/><font point-size="9">helmet headers, CORS allow-list,<br/>rate limits (20 / 60 / 120 per 15 min),<br/>input validation, 20 kB body limit,<br/>webhook HMAC check<br/>secrets only in server env</font>>];
+  }
+
+  subgraph cluster_supabase { label="Supabase (managed)"; style=filled; fillcolor="#f3eefb"; color="#8a6bb8";
+    auth [label=<<b>Supabase Auth</b><br/><font point-size="9">sign up + email confirm, login (JWT),<br/>password reset by email</font>>];
+    rest [label=<<b>PostgREST API</b><br/><font point-size="9">admin panel, profile, cashback</font>>];
+    db [label=<<b>PostgreSQL</b><br/><font point-size="9">RLS on all 16 tables<br/>43 SECURITY DEFINER functions, fixed search_path<br/>admin_users allow-list, CHECK constraints<br/>payment_settings: no API access</font>>, shape=cylinder, fillcolor="#ffffff"];
+  }
+
+  subgraph cluster_ext { label="External services"; style=filled; fillcolor="#fbf6ea"; color="#b8996b";
+    pay  [label="Payment provider\n(sandbox: card, Kaspi / Halyk QR)"];
+    mail [label="Google Apps Script / Gmail\n(ticket transfer emails)"];
+  }
+
+  customer -> spa; admin -> spa;
+  vercel -> spa [label="HTML/JS (HTTPS)", style=dashed];
+  spa -> api  [label="REST JSON + Bearer JWT\nbookings, seats, payments,\ntransfer, reviews"];
+  spa -> auth [label="login / register /\nreset password"];
+  spa -> rest [label="anon key + JWT\n(admin = RLS checks admin_users)"];
+  api -> db   [label="RPC with user JWT;\nmoney functions need\nPAYMENT_DB_SECRET"];
+  rest -> db; auth -> db [label="auth.users", style=dotted];
+  api -> pay  [label="start / confirm payment\nwebhook (HMAC)"];
+  api -> mail [label="HTTPS + shared secret"];
+}
