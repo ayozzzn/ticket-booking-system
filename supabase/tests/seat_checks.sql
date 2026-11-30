@@ -98,9 +98,11 @@ BEGIN
     EXCEPTION WHEN OTHERS THEN failed := true; END;
     ASSERT failed, 'S10: no seats must be rejected';
 
-    -- S11: cancelling frees the seats and restores the counter
+    -- S11: cancelling frees the seats and restores the counter.
+    -- Since the payment system, a new seat booking is 'pending' (waiting for payment); cancelling an
+    -- unpaid booking releases the hold and the booking becomes 'expired' (a paid one becomes 'cancelled').
     r := cancel_booking(code, 'seat@example.com');
-    ASSERT r->>'status' = 'cancelled', 'S11: booking must be cancelled';
+    ASSERT r->>'status' IN ('expired', 'cancelled'), 'S11: booking must be released (expired) or cancelled';
     SELECT count(*) INTO v_taken FROM jsonb_array_elements(public.get_tier_seats(v_tier)) e WHERE (e->>'taken')::boolean;
     ASSERT v_taken = 0, 'S11: seats must be free again after cancellation';
     SELECT sold INTO v_sold_after FROM ticket_tiers WHERE id = v_tier;
@@ -109,7 +111,7 @@ BEGIN
 
     -- S12: the freed seats can be booked again
     r := create_booking_with_seats(v_tier, v_seats, 'Second User', 'second@example.com');
-    ASSERT r->>'status' = 'confirmed', 'S12: freed seats must be bookable again';
+    ASSERT r->>'status' IN ('pending', 'confirmed'), 'S12: freed seats must be bookable again';
 
     RAISE EXCEPTION USING ERRCODE = 'P0999', MESSAGE = 'rollback test data';
   EXCEPTION WHEN SQLSTATE 'P0999' THEN
