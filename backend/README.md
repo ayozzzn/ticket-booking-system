@@ -49,7 +49,7 @@ If PowerShell blocks npm scripts, use `npm.cmd install` and `npm.cmd run dev`.
 
 ## Movies: cinemas, sessions, ticket types
 1. Run `supabase/migrations/20261123120000_cinema_sessions.sql` (after the payments and seats migrations), then `supabase/tests/session_checks.sql`.
-2. Optional demo data: `20261123130000_cinema_demo_sessions.sql` adds sessions for the next 7 days to every Cinema event.
+2. Optional demo data: `seed/02_cinema_demo_sessions.sql` (in the repo root) adds sessions for the next 7 days to every Cinema event.
 3. Admin > Cinemas: list of Almaty cinemas (add, edit, hide).
 4. Admin > Sessions: pick a movie, a cinema, a day (repeat for N days), times like `11:00, 19:00`, hall, format,
    seat map and the price of each ticket type in tenge (Adult, Student, Child, add more if needed).

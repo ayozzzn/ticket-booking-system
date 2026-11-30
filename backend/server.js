@@ -30,7 +30,15 @@ const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSessio
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: FRONTEND_ORIGIN.split(',').map(s => s.trim()), methods: ['GET', 'POST', 'PUT', 'DELETE'] }));
+// FRONTEND_ORIGIN: site addresses, comma separated. A "*" stands for one part of a host name, so
+// "https://kesh-*-ayozzzn.vercel.app" also lets in Vercel's per-deployment links (kesh-ck78q9utj-ayozzzn.vercel.app).
+const originList = FRONTEND_ORIGIN.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+const allowedOrigins = originList.map((o) =>
+  new RegExp('^' + o.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9-]+') + '$', 'i'));
+app.use(cors({
+  origin: (origin, done) => done(null, !origin || allowedOrigins.some((re) => re.test(origin))),
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+}));
 // rawBody is needed to check the HMAC signature of provider webhooks
 app.use(express.json({ limit: '20kb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 // The payment screen asks "paid yet?" every 3 seconds, so that one route has its own, larger limit.
@@ -78,7 +86,7 @@ if (!mailer.configured) {
 }
 const transfers = registerTransferRoutes(app, {
   db, clientFor, secret: PAYMENT_DB_SECRET, mailer, limited,
-  siteUrl: PUBLIC_SITE_URL || FRONTEND_ORIGIN.split(',')[0].trim(),
+  siteUrl: PUBLIC_SITE_URL || originList.find((o) => !o.includes('*')) || originList[0],
 });
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'kesh-backend' }));

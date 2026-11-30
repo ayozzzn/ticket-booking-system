@@ -3,6 +3,18 @@
 Every team member adds their own section: which AI tool, for what, and what they checked or changed.
 Using AI is allowed; each of us must be able to explain the code we submit.
 
+## 24B031603: Data & Database
+
+| Task | AI tool | What AI gave me | What I checked or changed |
+|---|---|---|---|
+| Payments, booking and cancellation with refunds | Claude | SQL migration, payment routes in Express, payment and cancel screens, SQL and backend tests | Ran the migrations in Supabase, set `PAYMENT_DB_SECRET` and `PAYMENT_MODE` on Render, tested the full path: book, pay with a test card, cancel before the deadline (refund appears), cancel after the deadline (no refund). Fixed a merge conflict in `CheckoutModal.tsx` that broke the Vercel build (`ee362f3`). |
+| Cinemas, sessions, ticket types | Claude | Tables and functions for sessions and fares, movie page with filters, admin tabs | The first admin page was hard to use: rows and seats had to be typed, and the add form was at the bottom of a long list. I found this while adding sessions and asked for a fix: +/- buttons, hall size presets, form at the top (`3f5bd51`). |
+| Three languages (KK / RU / EN) | Claude | Translation system (`t()`, `tp()`) and Kazakh / Russian texts | Checked the pages in each language and that the choice stays after reload. Kazakh dates showed "M11", so month and weekday names are written in our own code. Kazakh texts still need a check by a native speaker. |
+| Reviews and the CORS bug | Claude | Reviews feature; explanation of the console error | Saving a review failed with "Cannot reach the Kesh backend". I found "Method PUT is not allowed" in the browser console and pushed the fix (`bfceb92`). |
+| Events calendar and design | Claude | Date strip on the home page, font and theme changes | Rejected the first version (a separate calendar page) and asked for a date strip on the home page like kino.kz. Asked to keep the dark red theme. |
+
+What I learned: AI gives a working first version fast, but I had to run every part on our real Supabase, Vercel and Render to find what did not work.
+
 ## 24B032071: Architecture & Security
 
 | Task | AI tool | What AI gave me | What I checked or changed |
