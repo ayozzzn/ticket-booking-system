@@ -49,3 +49,14 @@ read the version from `package.json` globally. Advice on styling the footer badg
 | **Use Case, ER & System Architecture Diagrams** | ChatGPT (OpenAI) | PlantUML code and explanations of system actors, database relationships and architecture components. | I generated the diagrams, prepared the final images and uploaded them to the GitHub repository. |
 
 What I learned: AI helped me understand technical concepts, prepare code and solve integration problems. I learned how to connect the frontend, backend and database, test new features and manage changes through GitHub.
+## 24B032124: Testing, Analytics & Integration (Makpal)
+
+| Task | AI tool | What AI gave me | What I checked or changed |
+|---|---|---|---|
+| **Event Details and Content Updates** | ChatGPT (OpenAI) | Help with preparing event descriptions, additional event information, and improving event content. | Updated event descriptions and information, including age restrictions, duration, language, organizer details, rules, and programs. Checked how the information appeared on the website. |
+| **Event Catalogue and Images** | ChatGPT (OpenAI) | Suggestions for improving event content and selecting relevant images. | Updated event information and images in the catalogue and checked their display on the website. |
+| **Venue Addresses and 2GIS Integration** | ChatGPT (OpenAI) | Code suggestions and guidance for adding venue addresses and integrating 2GIS links. | Added venue address information and integrated the Open Map button. Checked that it opened the correct venue search in 2GIS. |
+| **Ticket Pricing and Database Updates** | ChatGPT (OpenAI) | SQL suggestions and guidance for updating event and ticket information in Supabase. | Updated ticket prices and event data in the database and checked that the information was displayed correctly on the website. |
+| **Ticket Transfer and Gmail Integration** | Claude (Anthropic) | Implementation guidance and code for transferring tickets, backend integration, and automatic Gmail notifications with a new booking code. | Integrated the ticket transfer functionality and checked the transfer process. Verified that the recipient received an email with the new booking code and could use it with their email address to access the transferred booking. |
+
+What I learned: AI tools helped me understand technical requirements, prepare code, and solve development problems. I learned how to work with Supabase, integrate external services such as 2GIS and Gmail, update event information, and test ticket transfer functionality.
