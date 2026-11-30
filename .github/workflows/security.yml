@@ -1,0 +1,36 @@
+# Runs on every pull request and push to main: secret scan, backend unit tests and a production build.
+# The build uses placeholder values, so no real keys are needed in GitHub.
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Secret scan
+        run: npm run check:secrets
+      - name: Dependency audit (production, high and critical)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: https://example.invalid
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: placeholder-anon-key
+      - name: Backend unit tests
+        working-directory: backend
+        run: npm ci && npm test
