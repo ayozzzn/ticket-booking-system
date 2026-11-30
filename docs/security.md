@@ -34,8 +34,8 @@ This document describes how the system protects its data: who can access what, w
 | 4 | Unauthorized admin access | Supabase Auth login + `admin_users` allow-list + RLS admin policies. | `admin_panel_checks.sql` (passed) | One admin, password only, no second factor. |
 | 5 | Invalid or malicious input | `CHECK` constraints, checks inside SQL functions, backend validation (UUID format, email, text length, 20 kB body limit). | migration files, `backend/server.js` | Free-text fields can contain typos. |
 | 6 | A secret or key is committed to git | Frontend config moved to env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). `.env.example` files with empty values. `.gitignore` blocks `.env.*`, `*.pem`, `*.key`. `npm run check:secrets` + GitHub Action on every pull request. | `scripts/check-secrets.mjs`, `.github/workflows/security.yml` | Old values stay in git history, see threat 7. |
-| 7 | **Leaked payment secret (found 2026-11-30)** | The real `PAYMENT_DB_SECRET` was committed in `backend/.env.example` (commit `f75cac0`) and later removed (`d65f81e`). It is still in the history, so with it anyone could call `confirm_payment` and mark a booking as paid. Fix: migration `20261130120000_rotate_backend_secret.sql` creates a new random secret inside the database (never printed to git); the new value goes only into Render env vars. | migration file, secret scan | **Open until the rotation is run in Supabase and Render** (owner: project owner + Dinara). |
-| 8 | Fake payment confirmation from outside | Money functions need the backend secret; provider webhooks are checked with HMAC. | `payments/routes.js`, `payment_checks.sql` (passed) | Depends on threat 7 being closed. |
+| 7 | **Leaked payment secret (found 2026-11-30)** | The real `PAYMENT_DB_SECRET` was committed in `backend/.env.example` (commit `f75cac0`) and later removed (`d65f81e`). It is still in the history, so with it anyone could call `confirm_payment` and mark a booking as paid. Fix: migration `20261130120000_rotate_backend_secret.sql` creates a new random secret inside the database (never printed to git); the new value goes only into Render env vars. | migration file, secret scan | **Closed on 30.11**: a new secret is set in Supabase and Render, the leaked value no longer works (check A8). |
+| 8 | Fake payment confirmation from outside | Money functions need the backend secret; provider webhooks are checked with HMAC. | `payments/routes.js`, `payment_checks.sql` (passed) | Threat 7 is closed (30.11). |
 | 9 | Password reset abuse | Reset link is a one-time, short-lived Supabase token. The "Forgot password" page shows the same message for existing and unknown emails (no account enumeration). The new password follows the sign-up rules. Redirect URLs are limited in Supabase URL Configuration. | `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, Supabase settings | Supabase's built-in email sender has a low hourly limit. |
 | 10 | Clickjacking, MIME sniffing, data leaks in headers | Frontend: `vercel.json` headers (X-Frame-Options DENY, nosniff, HSTS, Referrer-Policy, Permissions-Policy). Backend: `helmet`, CORS allow-list, `x-powered-by` off. | `vercel.json`, `backend/server.js` | No Content-Security-Policy yet (trailers and fonts load from other sites, needs careful testing). |
 | 11 | SQL function hijacking via `search_path` | All 43 `SECURITY DEFINER` functions set `search_path = public`. | `security_checks.sql` S2 | None found. |
@@ -66,6 +66,8 @@ This document describes how the system protects its data: who can access what, w
 | A4 | Team SQL tests on the local copy: admin panel, payments, seats + payments, sessions, reviews, transfer, seats | 7 of 8 pass | 30.11 |
 | A5 | `db_checks.sql` | Fails: its test event date is already in the past (test data problem, not a security problem). Passed to the Data & Database owner. | 30.11 |
 | A6 | Backend unit tests (`cd backend && npm test`) | 6 passed, 0 failed, 3 skipped (need a test database) | 30.11 |
+| A7 | `security_checks.sql` on the real Supabase project | 0 problems: 16/16 tables with RLS, 46/46 SECURITY DEFINER functions with a fixed search_path | 30.11 |
+| A8 | Payment secret rotation: compare `md5(value)` of the current secret with the leaked one | `false`: the leaked secret is no longer valid | 30.11 |
 
 To repeat A1 on the real project: run `supabase/tests/security_checks.sql` in Supabase → SQL Editor; every query must return 0 rows.
 
@@ -84,7 +86,8 @@ To repeat A1 on the real project: run `supabase/tests/security_checks.sql` in Su
 
 ## 7. Open items before the final
 
-1. Rotate the payment secret (threat 7). Owner: project owner (Supabase + Render access) with Dinara.
-2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to Vercel before merging the env change.
-3. Run `security_checks.sql` on the real Supabase project and add the screenshot to the report.
-4. Admin MFA (TOTP) and a Content-Security-Policy header.
+1. Done (30.11): payment secret rotated in Supabase and Render (threat 7, check A8).
+2. Done: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set in Vercel; the env change is merged (PR #11).
+3. Done (30.11): `security_checks.sql` passed on the real Supabase project (check A7).
+4. Open: admin MFA (TOTP) and a Content-Security-Policy header.
+5. Open: 3 functions exist in the real database but not in `supabase/migrations/`; add them as a migration so a new setup gets the same database.
