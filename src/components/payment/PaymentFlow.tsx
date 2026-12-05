@@ -5,6 +5,7 @@ import HoldTimer from '@/components/payment/HoldTimer';
 import PaymentSuccess from '@/components/payment/PaymentSuccess';
 import QrPayment from '@/components/payment/QrPayment';
 import { useSession } from '@/hooks/useSession';
+import { supabase } from '@/lib/supabase';
 import { cancelBooking } from '@/lib/bookingApi';
 import { formatKzt } from '@/lib/format';
 import { fetchPaymentConfig, startPayment, type PaymentConfig, type PaymentState } from '@/lib/paymentApi';
@@ -31,7 +32,7 @@ const METHOD_TABS: { id: PaymentMethod; label: string; hint: string; accent?: st
 
 export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDone }: PaymentFlowProps) {
   useI18n(); // re-render when the language changes
-  const { session } = useSession();
+  const { session, loading: sessionLoading } = useSession();
   const [receipt, setReceipt] = useState(initial);
   const [config, setConfig] = useState<PaymentConfig | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('card');
@@ -44,11 +45,39 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
   const [expired, setExpired] = useState(false);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [givingUp, setGivingUp] = useState(false);
+  const [cashbackBalance, setCashbackBalance] = useState(0);
+  const [cashbackReady, setCashbackReady] = useState(false);
+  const [useCashback, setUseCashback] = useState(true);
   const requestId = useRef(0);
   const paidRef = useRef(initial.status === 'confirmed');
 
   const owner = { code: receipt.booking_code, email: receipt.customer_email };
   const total = receipt.total_kzt ?? 0;
+  const sessionUserId = session?.user?.id ?? null;
+  const cashbackToUse = session?.user ? Math.min(cashbackBalance, Math.max(0, total - 1)) : 0;
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (!sessionUserId) {
+      setCashbackBalance(0);
+      setCashbackReady(true);
+      return;
+    }
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_my_cashback');
+        if (error) throw error;
+        const balance = Number((data as { balance?: unknown } | null)?.balance);
+        if (active) setCashbackBalance(Number.isFinite(balance) ? Math.max(0, Math.floor(balance)) : 0);
+      } catch {
+        if (active) setCashbackBalance(0);
+      } finally {
+        if (active) setCashbackReady(true);
+      }
+    })();
+    return () => { active = false; };
+  }, [sessionLoading, sessionUserId]);
 
   useEffect(() => {
     fetchPaymentConfig().then(setConfig).catch(() => setConfig(null));
@@ -60,7 +89,11 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
     setStarting(true);
     setStartError('');
     try {
-      const state = await startPayment({ code: initial.booking_code, email: initial.customer_email }, m);
+      const state = await startPayment(
+        { code: initial.booking_code, email: initial.customer_email },
+        m,
+        useCashback ? cashbackToUse : 0,
+      );
       if (id !== requestId.current) return; // the customer already picked another method
       setCurrent(state);
       setReceipt(state.receipt);
@@ -71,11 +104,11 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
     } finally {
       if (id === requestId.current) setStarting(false);
     }
-  }, [initial.booking_code, initial.customer_email]);
+  }, [initial.booking_code, initial.customer_email, useCashback, cashbackToUse]);
 
   useEffect(() => {
-    if (!paidRef.current) void begin(method);
-  }, [method, begin]);
+    if (cashbackReady && !paidRef.current) void begin(method);
+  }, [method, begin, cashbackReady]);
 
   function choose(m: PaymentMethod) {
     if (m === method || paid) return;
@@ -149,9 +182,37 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
         </div>
       </div>
 
+      {cashbackToUse > 0 && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950 ring-1 ring-emerald-200">
+          <input
+            type="checkbox"
+            checked={useCashback}
+            disabled={starting || paid !== null}
+            onChange={(event) => {
+              setCurrent(null);
+              setUseCashback(event.target.checked);
+            }}
+            className="mt-0.5 h-4 w-4 accent-emerald-700"
+          />
+          <span className="flex-1">
+            <span className="block font-semibold">{tr('Use cashback: {amount}', { amount: formatKzt(cashbackToUse) })}</span>
+            <span className="mt-1 block text-emerald-900/75">
+              {useCashback
+                ? tr('Cashback applied: {amount}. Amount to pay: {payable}.', {
+                    amount: formatKzt(cashbackToUse),
+                    payable: formatKzt(current?.payment.amount_kzt ?? Math.max(0, total - cashbackToUse)),
+                  })
+                : tr('Available cashback: {amount}.', { amount: formatKzt(cashbackToUse) })}
+            </span>
+          </span>
+        </label>
+      )}
+
       {session?.user && total >= 10 && (
         <p className="rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
-          {tr('Earn up to {amount} cashback (10%) on eligible paid tickets.', { amount: formatKzt(Math.floor(total / 10)) })}
+          {tr('Earn up to {amount} cashback (10%) on eligible paid tickets.', {
+            amount: formatKzt(Math.floor((total - (useCashback ? cashbackToUse : 0)) / 10)),
+          })}
         </p>
       )}
 
