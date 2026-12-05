@@ -37,8 +37,8 @@ export interface CardInput {
 
 export const fetchPaymentConfig = () => apiRequest<PaymentConfig>('/api/payments/config');
 
-export const startPayment = (owner: Owner, method: PaymentMethod) =>
-  apiRequest<PaymentState>('/api/payments', { method: 'POST', body: JSON.stringify({ ...owner, method }) });
+export const startPayment = (owner: Owner, method: PaymentMethod, cashbackKzt = 0) =>
+  apiRequest<PaymentState>('/api/payments', { method: 'POST', body: JSON.stringify({ ...owner, method, cashbackKzt }) }, 'optional');
 
 export const submitCard = (id: string, owner: Owner, card: CardInput) =>
   apiRequest<PaymentState>(`/api/payments/${id}/card`, { method: 'POST', body: JSON.stringify({ ...owner, card }) });
