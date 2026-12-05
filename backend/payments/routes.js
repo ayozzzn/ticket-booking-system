@@ -122,12 +122,26 @@ export function registerPaymentRoutes(app, deps) {
   app.post('/api/payments', limited, wrap(async (req, res) => {
     const owner = readOwner(req.body);
     const method = req.body?.method;
+    const cashbackKzt = req.body?.cashbackKzt ?? 0;
+    if (!Number.isInteger(cashbackKzt) || cashbackKzt < 0 || cashbackKzt > 100000000) {
+      throw new HttpError(400, 'Invalid cashback amount.');
+    }
     if (!METHODS.includes(method)) throw new HttpError(400, 'Choose a payment method.');
     const supported = method === 'card' ? provider.supports.card : provider.supports.qr;
     if (!supported) throw new HttpError(501, 'Online payments are not connected yet. Please contact the organiser.');
 
+    let userId = null;
+    if (cashbackKzt > 0) {
+      const token = req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
+      if (!token) throw new HttpError(401, 'Please sign in to use your cashback.');
+      const { data, error } = await db.auth.getUser(token);
+      if (error || !data?.user) throw new HttpError(401, 'Your session has expired. Please sign in again.');
+      userId = data.user.id;
+    }
+
     const payment = await call('create_payment', {
-      p_code: owner.code, p_email: owner.email, p_method: method, p_secret: secret,
+      p_code: owner.code, p_email: owner.email, p_method: method,
+      p_cashback_kzt: cashbackKzt, p_user_id: userId, p_secret: secret,
     });
     const started = await provider.start(payment);
     if (started.providerRef) {
