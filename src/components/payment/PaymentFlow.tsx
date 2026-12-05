@@ -4,6 +4,7 @@ import CardPayment from '@/components/payment/CardPayment';
 import HoldTimer from '@/components/payment/HoldTimer';
 import PaymentSuccess from '@/components/payment/PaymentSuccess';
 import QrPayment from '@/components/payment/QrPayment';
+import { supabase } from '@/lib/supabase';
 import { useSession } from '@/hooks/useSession';
 import { cancelBooking } from '@/lib/bookingApi';
 import { formatKzt } from '@/lib/format';
@@ -45,23 +46,44 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [givingUp, setGivingUp] = useState(false);
   const requestId = useRef(0);
+  const onPaidRef = useRef(onPaid);
+  onPaidRef.current = onPaid;
   const paidRef = useRef(initial.status === 'confirmed');
 
   const owner = { code: receipt.booking_code, email: receipt.customer_email };
   const total = receipt.total_kzt ?? 0;
+  const [balance, setBalance] = useState(0);
+  const [draft, setDraft] = useState(0);
+  const [applied, setApplied] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setBalance(0);
+    if (session?.user) void supabase.rpc('get_my_cashback').then(({data,error}) => {
+      if (active && !error) setBalance(Math.max(0, Number(data?.available ?? data?.balance ?? 0)));
+    });
+    return () => { active = false; };
+  }, [session?.user.id]);
 
   useEffect(() => {
     fetchPaymentConfig().then(setConfig).catch(() => setConfig(null));
   }, []);
 
   /** Ask the server for a fresh payment (it cancels the one in progress). */
-  const begin = useCallback(async (m: PaymentMethod) => {
+  const begin = useCallback(async (m: PaymentMethod, cashback = 0) => {
     const id = ++requestId.current;
     setStarting(true);
+    setCurrent(null);
     setStartError('');
     try {
-      const state = await startPayment({ code: initial.booking_code, email: initial.customer_email }, m);
+      const state = await startPayment({ code: initial.booking_code, email: initial.customer_email }, m, cashback);
       if (id !== requestId.current) return; // the customer already picked another method
+      setApplied(cashback);
+      if (state.next === 'done' && state.receipt.status === 'confirmed') {
+        paidRef.current = true;
+        setPaid(state.receipt);
+        onPaidRef.current(state.receipt);
+        return;
+      }
       setCurrent(state);
       setReceipt(state.receipt);
     } catch (err) {
@@ -74,7 +96,7 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
   }, [initial.booking_code, initial.customer_email]);
 
   useEffect(() => {
-    if (!paidRef.current) void begin(method);
+    if (!paidRef.current) void begin(method, applied);
   }, [method, begin]);
 
   function choose(m: PaymentMethod) {
@@ -94,7 +116,7 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
 
   function handleFailed(reason: string) {
     setFailure(reason);
-    void begin(method); // a fresh payment, so the customer can try again at once
+    void begin(method, applied); // a fresh payment, so the customer can try again at once
   }
 
   const handleExpire = useCallback(() => {
@@ -149,9 +171,21 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
         </div>
       </div>
 
-      {session?.user && total >= 10 && (
+      {session?.user && (balance > 0 || applied > 0) && (
+        <div className="space-y-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+          <p className="font-semibold">{tr('Available cashback')}: {formatKzt(balance)}</p>
+          <label className="block">{tr('Cashback to spend')}
+            <input type="number" min={0} max={Math.min(balance,total)} step={1} value={draft} disabled={starting} onChange={e => setDraft(Math.max(0, Math.min(Math.floor(Number(e.target.value) || 0), balance,total)))} className="ml-2 w-28 rounded border p-2" />
+          </label>
+          <button type="button" disabled={starting} onClick={() => setDraft(Math.min(balance,total))} className="underline">{tr('Use maximum')}</button>
+          <button type="button" disabled={starting || draft === applied} onClick={() => { setCurrent(null); void begin(method,draft); }} className="ml-3 rounded-full bg-emerald-700 px-4 py-2 text-white disabled:opacity-50">{tr(draft === total ? 'Pay entirely with cashback' : 'Apply cashback')}</button>
+          <p>{tr('Cashback applied')}: {formatKzt(applied)}</p>
+          <p className="font-bold">{tr('Amount to pay')}: {formatKzt(total-applied)}</p>
+        </div>
+      )}
+      {session?.user && total - applied >= 10 && (
         <p className="rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
-          {tr('Earn up to {amount} cashback (10%) on eligible paid tickets.', { amount: formatKzt(Math.floor(total / 10)) })}
+          {tr('Earn up to {amount} cashback (10%) on eligible paid tickets.', { amount: formatKzt(Math.floor((total - applied) / 10)) })}
         </p>
       )}
 
@@ -168,7 +202,7 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
               type="button"
               role="tab"
               aria-selected={active}
-              disabled={!ok}
+              disabled={!ok || starting}
               onClick={() => choose(tab.id)}
               className={`flex flex-col items-center gap-0.5 rounded-xl px-2 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-40 ${
                 active ? 'bg-crimson text-cream shadow-md' : 'text-wine-900/75 hover:bg-white/70'
@@ -206,7 +240,7 @@ export default function PaymentFlow({ receipt: initial, onPaid, onExpired, onDon
         {startError ? (
           <div role="alert" className="space-y-3 rounded-xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
             <p className="flex items-start gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{startError}</p>
-            <button type="button" onClick={() => void begin(method)} className="rounded-full bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800">
+            <button type="button" onClick={() => void begin(method, applied)} className="rounded-full bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800">
               {tr('Try again')}
             </button>
           </div>

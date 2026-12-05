@@ -126,9 +126,19 @@ export function registerPaymentRoutes(app, deps) {
     const supported = method === 'card' ? provider.supports.card : provider.supports.qr;
     if (!supported) throw new HttpError(501, 'Online payments are not connected yet. Please contact the organiser.');
 
-    const payment = await call('create_payment', {
-      p_code: owner.code, p_email: owner.email, p_method: method, p_secret: secret,
-    });
+    const cashback = req.body?.cashback ?? 0;
+    if (!Number.isSafeInteger(cashback) || cashback < 0 || cashback > 2147483647) throw new HttpError(400, 'Invalid cashback amount.');
+    let user = null;
+    if (cashback > 0) {
+      const token = String(req.headers.authorization ?? '').match(/^Bearer (.+)$/i)?.[1];
+      if (!token) throw new HttpError(401, 'Please sign in first.');
+      const { data, error } = await db.auth.getUser(token);
+      if (error || !data?.user) throw new HttpError(401, 'Please sign in first.');
+      user = data.user.id;
+    }
+    const args = { p_code: owner.code, p_email: owner.email, p_method: method, p_secret: secret };
+    const payment = cashback > 0 ? await call('create_payment_with_cashback', { ...args, p_user: user, p_cashback: cashback }) : await call('create_payment', args);
+    if (payment.status === 'paid') return res.status(201).json(await snapshot(payment.id, owner, { next: 'done' }));
     const started = await provider.start(payment);
     if (started.providerRef) {
       await call('update_payment', {
