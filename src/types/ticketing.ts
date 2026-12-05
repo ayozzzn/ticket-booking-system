@@ -83,6 +83,7 @@ export interface PaymentInfo {
   method: PaymentMethod;
   status: PaymentStatus;
   amount_kzt: number;
+  cashback_kzt?: number;
   card_brand: string | null;
   card_last4: string | null;
   failure_reason: string | null;

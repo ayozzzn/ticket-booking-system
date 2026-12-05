@@ -73,7 +73,7 @@ export default function PaymentSuccess({ receipt, loggedIn, onDone }: PaymentSuc
             </div>
             {!free && receipt.payment && (
               <p className="text-xs text-wine-900/65">
-                {t('Paid {amount_kzt} · {payment}', { amount_kzt: formatKzt(receipt.payment.amount_kzt), payment: describePayment(receipt.payment) })}
+                {receipt.payment.cashback_kzt ? `${t('Cashback spent')}: ${formatKzt(receipt.payment.cashback_kzt)} · ` : ''}{t('Paid {amount_kzt} · {payment}', { amount_kzt: formatKzt(receipt.payment.amount_kzt), payment: describePayment(receipt.payment) })}
               </p>
             )}
           </div>
