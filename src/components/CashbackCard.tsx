@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { formatKzt, formatEventDate } from '@/lib/format';
 import { t, useI18n } from '@/i18n';
 
-type Entry = { payment_id: string; booking_code: string; kind: 'earned' | 'reversed'; amount_kzt: number; created_at: string };
+type Entry = { payment_id: string; booking_code: string; kind: 'earned' | 'reversed' | 'spent' | 'restored'; amount_kzt: number; created_at: string };
 type Snapshot = { balance: number; history: Entry[] };
 
 export default function CashbackCard({ userId, revision }: { userId: string; revision: unknown }) {
@@ -45,7 +45,7 @@ export default function CashbackCard({ userId, revision }: { userId: string; rev
         </div>
         <p className="mt-4 text-sm text-cream/80">{t('Cashback balance')}</p>
         <p className="font-display text-4xl font-bold text-gold" aria-live="polite">{data ? formatKzt(data.balance) : '—'}</p>
-        <p className="mt-2 text-sm text-cream/80">{t('Earn 10% on new paid tickets. Cashback cannot be spent yet.')}</p>
+        <p className="mt-2 text-sm text-cream/80">{t('Earn 10% cashback on paid tickets and use it on your next purchase.')}</p>
       </div>
       <div className="p-6">
         <div className="flex items-center justify-between gap-2">
@@ -57,7 +57,7 @@ export default function CashbackCard({ userId, revision }: { userId: string; rev
         {data && data.history.length === 0 && <p className="mt-3 text-sm">{t('No cashback transactions yet.')}</p>}
         {data && <ul className="mt-2 divide-y divide-wine-900/10">{data.history.map(entry => (
           <li key={`${entry.payment_id}-${entry.kind}`} className="flex items-center justify-between gap-3 py-3">
-            <div><p className="font-semibold">{t(entry.kind === 'earned' ? 'Cashback earned' : 'Cashback reversed')}</p><p className="text-xs text-wine-900/65">{entry.booking_code} · {formatEventDate(entry.created_at)}</p></div>
+            <div><p className="font-semibold">{t(({ earned: 'Cashback earned', reversed: 'Cashback reversed', spent: 'Cashback spent', restored: 'Cashback returned' } as const)[entry.kind])}</p><p className="text-xs text-wine-900/65">{entry.booking_code} · {formatEventDate(entry.created_at)}</p></div>
             <span className={`shrink-0 font-semibold ${entry.amount_kzt > 0 ? 'text-emerald-700' : 'text-crimson'}`}>{entry.amount_kzt > 0 ? '+' : '−'}{formatKzt(Math.abs(entry.amount_kzt))}</span>
           </li>
         ))}</ul>}
