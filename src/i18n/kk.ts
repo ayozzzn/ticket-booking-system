@@ -670,4 +670,10 @@ export const kk: Dictionary = {
   "Invalid cashback amount.": "Кешбэк сомасы жарамсыз.",
   "Insufficient cashback balance.": "Кешбэк жеткіліксіз.",
   "Cashback payment is no longer active.": "Кешбэк төлемі енді белсенді емес.",
+  "Filter by price": "Баға бойынша сүзу",
+  "Any price": "Кез келген баға",
+  "Up to 5 000 ₸": "5 000 ₸ дейін",
+  "Up to 10 000 ₸": "10 000 ₸ дейін",
+  "Up to 20 000 ₸": "20 000 ₸ дейін",
+  "Try a different keyword, category or price.": "Басқа сөз, санат немесе баға таңдап көріңіз.",
 };

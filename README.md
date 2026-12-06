@@ -34,7 +34,7 @@ The site works in Kazakh, Russian and English.
 |---|---|---|
 | 5+ functions | Works | Event catalog with date strip, booking with seat map, payment (test mode), cancel with refund, movie sessions with ticket types, ticket transfer, reviews, cashback, password reset |
 | Multi-language (KK / RU / EN) | Works | `src/i18n/`, switch in the header: `src/components/LanguageSwitcher.tsx` |
-| Search | Works | Search box, category and cinema filters on the home page: `src/components/EventCatalog.tsx` |
+| Search | Works | Search box, category, cinema and price filters (Free, up to 5 000 / 10 000 / 20 000 ₸) on the home page: `src/components/EventCatalog.tsx`, `src/lib/price.ts` |
 | Admin panel | Works | `src/components/admin/`, the **Admin** link appears in the header for admin accounts |
 
 ## How to run
