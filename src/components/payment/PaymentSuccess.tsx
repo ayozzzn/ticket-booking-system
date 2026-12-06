@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarDays, MapPin } from 'lucide-react';
 import QrCode from '@/components/payment/QrCode';
+import TicketPdfButton from '@/components/TicketPdfButton';
 import { describePayment } from '@/lib/bookingStatus';
 import { formatEventDate, formatEventTime, formatKzt } from '@/lib/format';
 import { describeFares, sessionLabel } from '@/lib/sessions';
@@ -91,6 +92,8 @@ export default function PaymentSuccess({ receipt, loggedIn, onDone }: PaymentSuc
           {t(', where you can also cancel it.')}
         </p>
       )}
+
+      <TicketPdfButton receipt={receipt} />
 
       <button
         type="button"

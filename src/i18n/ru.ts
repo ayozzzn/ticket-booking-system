@@ -684,4 +684,7 @@ export const ru: Dictionary = {
   "Filter reviews": "Фильтр отзывов",
   "Rating": "Оценка",
   "No reviews match these filters.": "Нет отзывов по этим фильтрам.",
+  "Download PDF": "Скачать PDF",
+  "In the window that opens, choose “Save as PDF”.": "В открывшемся окне выберите «Сохранить как PDF».",
+  "Do not share this ticket: the booking code is your entry pass.": "Не передавайте этот билет посторонним: код брони служит пропуском.",
 };

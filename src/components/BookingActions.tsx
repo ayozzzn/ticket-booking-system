@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import CancelBookingDialog from '@/components/CancelBookingDialog.tsx';
 import HoldTimer from '@/components/payment/HoldTimer';
 import PaymentModal from '@/components/payment/PaymentModal';
+import TicketPdfButton from '@/components/TicketPdfButton';
 import TransferBookingDialog from '@/components/TransferBookingDialog';
 import { canTransfer, describePayment, effectiveStatus, getCancelEligibility, timeUntil } from '@/lib/bookingStatus';
 import { formatEventDate, formatEventTime, formatKzt } from '@/lib/format';
@@ -213,6 +214,8 @@ export default function BookingActions({ receipt, onUpdated, onTransferred, emai
           </p>
         </div>
       </div>
+
+      <TicketPdfButton receipt={receipt} />
 
       {canTransfer(receipt, now) && (
         <button
