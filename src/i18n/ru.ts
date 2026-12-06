@@ -676,4 +676,12 @@ export const ru: Dictionary = {
   "Up to 10 000 ₸": "До 10 000 ₸",
   "Up to 20 000 ₸": "До 20 000 ₸",
   "Try a different keyword, category or price.": "Попробуйте другое слово, категорию или цену.",
+  "This week": "На этой неделе",
+  "All time": "За всё время",
+  "All ratings": "Все оценки",
+  "All categories": "Все категории",
+  "Clear filters": "Сбросить фильтры",
+  "Filter reviews": "Фильтр отзывов",
+  "Rating": "Оценка",
+  "No reviews match these filters.": "Нет отзывов по этим фильтрам.",
 };
