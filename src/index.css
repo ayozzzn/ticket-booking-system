@@ -28,3 +28,29 @@
       linear-gradient(120deg, #9b1c2c 0%, #c42a3c 55%, #e0704f 100%);
   }
 }
+
+/* "Download PDF" (TicketPdfButton): the ticket is invisible on screen and is the only thing printed. */
+.print-ticket {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body:has(> .print-ticket) {
+    background: #fff;
+  }
+  body:has(> .print-ticket) > * {
+    display: none !important;
+  }
+  body:has(> .print-ticket) > .print-ticket {
+    display: block !important;
+    /* browsers drop background colours on paper unless asked */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* the same booking can be open twice (page + payment window): print it once */
+  body > .print-ticket ~ .print-ticket {
+    display: none !important;
+  }
+}

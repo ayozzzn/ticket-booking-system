@@ -685,4 +685,7 @@ export const kk: Dictionary = {
   "Up to 10 000 ₸": "10 000 ₸ дейін",
   "Up to 20 000 ₸": "20 000 ₸ дейін",
   "Try a different keyword, category or price.": "Басқа сөз, санат немесе баға таңдап көріңіз.",
+  "Download PDF": "PDF жүктеу",
+  "In the window that opens, choose “Save as PDF”.": "Ашылған терезеде «PDF ретінде сақтау» тармағын таңдаңыз.",
+  "Do not share this ticket: the booking code is your entry pass.": "Бұл билетті бөгде адамдарға бермеңіз: бронь коды кіру рұқсаты болып табылады.",
 };
