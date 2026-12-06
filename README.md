@@ -13,7 +13,7 @@
 | 24B031603 | [ayozzzn](https://github.com/ayozzzn) | Data & Database | Database schema and migrations, DB tests, booking and cancellation with refunds, payments (card, Kaspi QR, Halyk QR), cinemas and sessions with ticket types, events calendar, reviews, three languages |
 | 24B031746 | [Aiaulym-E](https://github.com/Aiaulym-E) | Application & Development | Registration, login, my tickets, movie trailers, feedback filters and admin feedback tab, app version display |
 | 24B032122 | [ailmwxz](https://github.com/ailmwxz) | Systems Analysis & Requirements | Use-case, activity, sequence, ER and system architecture diagrams; Express backend integration; feedback system; 10% cashback |
-| 24B032071 | [turarbekova-dinara](https://github.com/turarbekova-dinara) | Architecture & Security | Architecture and security documentation, security tests, secret scan and CI check, env-based config, seat selection, password reset by email |
+| 24B032071 | [turarbekova-dinara](https://github.com/turarbekova-dinara) | Architecture & Security | Architecture and security documentation, security tests, secret scan and CI check, env-based config, seat selection, password reset by email, price filter on the home page |
 | 24B032124 | [ElypMakpal ](https://github.com/ElypMakpal)| Testing, Analytics & Integration | Ticket transfer with email delivery, 2GIS location button, event detail page fixes |
 
 
