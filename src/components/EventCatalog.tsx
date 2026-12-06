@@ -5,6 +5,8 @@ import EventCard from '@/components/EventCard';
 import { fetchEvents } from '@/lib/bookingApi';
 import { dayKey, longDay } from '@/lib/calendar';
 import { eventDays, hasSessions, nextStart, upcomingSessions } from '@/lib/sessions';
+import { matchesPrice, minPriceKzt, PRICE_FILTERS, type PriceFilterId } from '@/lib/price';
+import { useExchangeRate } from '@/hooks/useExchangeRate';
 import type { EventRecord } from '@/types/ticketing';
 
 import { t, tp, useI18n } from '@/i18n';
@@ -21,6 +23,9 @@ export default function EventCatalog() {
   // Movies: show only those playing in this cinema; sort the grid by next session or by title.
   const [cinemaId, setCinemaId] = useState('all');
   const [sort, setSort] = useState<'time' | 'title'>('time');
+  // Price filter: compares the lowest ticket price of each event in tenge.
+  const [priceFilter, setPriceFilter] = useState<PriceFilterId>('all');
+  const rate = useExchangeRate();
   const today = dayKey(new Date());
 
   const load = useCallback(async () => {
@@ -64,7 +69,7 @@ export default function EventCatalog() {
     [cinemaId],
   );
 
-  // Search and category filter, but not the date: the date strip shows dots for these.
+  // Search, category and price filter, but not the date: the date strip shows dots for these.
   const matching = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return upcoming.filter((event) => {
@@ -72,9 +77,10 @@ export default function EventCatalog() {
       const matchesQuery =
         needle === '' ||
         [event.title, event.venue, event.city].some((value) => value.toLowerCase().includes(needle));
-      return matchesCategory && matchesQuery && daysFor(event).length > 0;
+      const priceOk = matchesPrice(minPriceKzt(event, rate), priceFilter);
+      return matchesCategory && matchesQuery && priceOk && daysFor(event).length > 0;
     });
-  }, [upcoming, query, category, daysFor]);
+  }, [upcoming, query, category, daysFor, rate, priceFilter]);
 
   // Cinemas that show at least one movie in the current category (for the cinema filter).
   const cinemas = useMemo(() => {
@@ -117,6 +123,7 @@ export default function EventCatalog() {
     setCategory(ALL_CATEGORIES);
     setDay(null);
     setCinemaId('all');
+    setPriceFilter('all');
   };
 
   return (
@@ -162,6 +169,25 @@ export default function EventCatalog() {
                     }`}
                   >
                     {t(item)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filter by price')}>
+              {PRICE_FILTERS.map((option) => {
+                const isActive = option.id === priceFilter;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setPriceFilter(option.id)}
+                    className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                      isActive ? 'bg-gold text-wine-900 shadow-sm' : 'bg-cream/10 text-cream/90 ring-1 ring-cream/25 hover:bg-cream/20'
+                    }`}
+                  >
+                    {t(option.label)}
                   </button>
                 );
               })}
@@ -245,7 +271,7 @@ export default function EventCatalog() {
                   {day ? t('Nothing on this date') : t('No events match your search')}
                 </p>
                 <p className="text-wine-900/75">
-                  {day ? t('Dates with a gold dot have events. Pick one of them or show all dates.') : t('Try a different keyword or category.')}
+                  {day ? t('Dates with a gold dot have events. Pick one of them or show all dates.') : t('Try a different keyword, category or price.')}
                 </p>
                 <button
                   type="button"
