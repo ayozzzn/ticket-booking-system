@@ -688,4 +688,18 @@ export const kk: Dictionary = {
   "Download PDF": "PDF жүктеу",
   "In the window that opens, choose “Save as PDF”.": "Ашылған терезеде «PDF ретінде сақтау» тармағын таңдаңыз.",
   "Do not share this ticket: the booking code is your entry pass.": "Бұл билетті бөгде адамдарға бермеңіз: бронь коды кіру рұқсаты болып табылады.",
+  // Waitlist ("Notify me")
+  "Notify me": "Маған хабарлау",
+  "Tell me when tickets are back": "Билеттер пайда болғанда хабарлаңыз",
+  "Sold out now, but tickets often come back when someone cancels or does not pay in time. We will send you one email.": "Қазір билет жоқ, бірақ біреу броньды жойғанда немесе уақытында төлемегенде билеттер жиі қайта шығады. Біз сізге бір хат жібереміз.",
+  "You are on the list": "Сіз күту тізіміндесіз",
+  "You are already on the list": "Сіз күту тізімінде барсыз",
+  "We will email {email} once if tickets come back. Buy fast: the first to pay gets them.": "Билеттер шықса, {email} адресіне бір рет жазамыз. Тез сатып алыңыз: билетті бірінші төлеген адам алады.",
+  "Something went wrong. Please try again.": "Бірдеңе дұрыс болмады. Қайтадан көріңіз.",
+  "Please enter a valid email.": "Дұрыс email енгізіңіз.",
+  "Tickets are available now. You can buy them right away.": "Билеттер қазір сатылымда. Оларды дәл қазір сатып алуға болады.",
+  "You are already waiting for too many events.": "Сіз тым көп іс-шараны күтіп отырсыз.",
+  "We cannot send email right now. Please try again later.": "Қазір хат жіберу мүмкін емес. Кейінірек қайталап көріңіз.",
+  "Invalid ticket type": "Билет түрі қате",
+  "Ticket type not found.": "Билет түрі табылмады.",
 };

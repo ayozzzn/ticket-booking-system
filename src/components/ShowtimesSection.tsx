@@ -4,6 +4,7 @@ import { centsToKzt, useExchangeRate } from '@/hooks/useExchangeRate';
 import { dayKey, formatDay, shortWeekday, timeLabel } from '@/lib/calendar';
 import { formatKzt, ticketsRemaining } from '@/lib/format';
 import { DAY_PARTS, dayPartOf, hallName, minFareKzt, upcomingSessions, type DayPart, type Session } from '@/lib/sessions';
+import NotifyMeButton from '@/components/NotifyMeButton';
 import type { EventRecord } from '@/types/ticketing';
 
 import { t, tp, useI18n } from '@/i18n';
@@ -180,7 +181,7 @@ export default function ShowtimesSection({ event, onPick }: Props) {
                 </div>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {list.map((s) => (
-                    <SessionButton key={s.id} session={s} price={priceFrom(s)} onPick={onPick} />
+                    <SessionButton key={s.id} session={s} title={event.title} price={priceFrom(s)} onPick={onPick} />
                   ))}
                 </div>
               </li>
@@ -198,16 +199,19 @@ export default function ShowtimesSection({ event, onPick }: Props) {
                   <p className="font-semibold">{s.cinema?.name}</p>
                   <p className="text-sm text-wine-900/65">{[hallName(s.hall), s.format || '2D', s.language].filter(Boolean).join(' · ')}</p>
                 </div>
-                <span className="text-sm font-semibold text-wine-900/80">{priceFrom(s)}</span>
-                <button
-                  type="button"
-                  disabled={left === 0}
-                  onClick={() => onPick(s)}
-                  className="flex items-center gap-2 rounded-full bg-crimson px-5 py-2 text-sm font-semibold text-cream transition hover:bg-crimson-bright disabled:cursor-not-allowed disabled:bg-wine-900/15 disabled:text-wine-900/50"
-                >
-                  <Ticket className="h-4 w-4" aria-hidden="true" />
-                  {left === 0 ? t('Sold out') : t('Buy')}
-                </button>
+                <span className={`text-sm font-semibold ${left === 0 ? 'text-red-700' : 'text-wine-900/80'}`}>{left === 0 ? t('Sold out') : priceFrom(s)}</span>
+                {left === 0 ? (
+                  <NotifyMeButton tierId={s.id} title={event.title} detail={sessionDetail(s)} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onPick(s)}
+                    className="flex items-center gap-2 rounded-full bg-crimson px-5 py-2 text-sm font-semibold text-cream transition hover:bg-crimson-bright"
+                  >
+                    <Ticket className="h-4 w-4" aria-hidden="true" />
+                    {t('Buy')}
+                  </button>
+                )}
               </li>
             );
           })}
@@ -217,12 +221,17 @@ export default function ShowtimesSection({ event, onPick }: Props) {
   );
 }
 
-function SessionButton({ session, price, onPick }: { session: Session; price: string; onPick: (s: Session) => void }) {
+/** "Kinopark 7 · 19:30 · Hall 3 · IMAX" for the Notify me dialog. */
+function sessionDetail(s: Session) {
+  return [s.cinema?.name, timeLabel(s.starts_at), hallName(s.hall), s.format || '2D', s.language].filter(Boolean).join(' · ');
+}
+
+function SessionButton({ session, title, price, onPick }: { session: Session; title: string; price: string; onPick: (s: Session) => void }) {
   useI18n(); // re-render when the language changes
   const left = ticketsRemaining(session);
   const soldOut = left === 0;
   const low = !soldOut && left <= 10;
-  return (
+  const chip = (
     <button
       type="button"
       disabled={soldOut}
@@ -238,5 +247,12 @@ function SessionButton({ session, price, onPick }: { session: Session; price: st
       </span>
       <span className="mt-1 text-xs">{soldOut ? t('Sold out') : low ? tp(left, '{n} seat left', '{n} seats left') : price}</span>
     </button>
+  );
+  if (!soldOut) return chip;
+  return (
+    <div className="flex flex-col items-start">
+      {chip}
+      <NotifyMeButton tierId={session.id} title={title} detail={sessionDetail(session)} variant="link" />
+    </div>
   );
 }

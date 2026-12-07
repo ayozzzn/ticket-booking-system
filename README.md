@@ -24,6 +24,7 @@ on a seat map, pays by card, Kaspi QR or Halyk QR (test mode, no real money) and
 For movies the visitor picks a cinema in Almaty and a session, and each seat can be an Adult, Student or Child ticket.
 Registered users see their tickets, cancel them (refund depends on how long before the event),
 transfer them by email, write reviews with stars and emoji, and get 10% cashback.
+When tickets are sold out, a visitor can press **Notify me** and gets an email when tickets come back.
 Admins manage events, movie sessions, cinemas, ticket types, bookings and feedback.
 The site works in Kazakh, Russian and English.
 
@@ -31,7 +32,7 @@ The site works in Kazakh, Russian and English.
 
 | Component | Status | Where |
 |---|---|---|
-| 5+ functions | Works | Event catalog with date strip, booking with seat map, payment (test mode), cancel with refund, movie sessions with ticket types, ticket transfer, reviews, cashback, password reset |
+| 5+ functions | Works | Event catalog with date strip, booking with seat map, payment (test mode), cancel with refund, movie sessions with ticket types, ticket transfer, reviews, cashback, password reset, waitlist (Notify me) |
 | Multi-language (KK / RU / EN) | Works | `src/i18n/`, switch in the header: `src/components/LanguageSwitcher.tsx` |
 | Search | Works | Search box, category, cinema and price filters (Free, up to 5 000 / 10 000 / 20 000 ₸) on the home page: `src/components/EventCatalog.tsx`, `src/lib/price.ts` |
 | Admin panel | Works | `src/components/admin/`, the **Admin** link appears in the header for admin accounts |
@@ -74,7 +75,7 @@ Never commit `.env`, `.env.local` or `backend/.env`. Only the public anon key is
 | Folder / file | What is inside |
 |---|---|
 | `src/` | Frontend: React + TypeScript + Vite + Tailwind |
-| `backend/` | Express API: bookings, payments, refunds, reviews, ticket transfer ([backend/README.md](backend/README.md)) |
+| `backend/` | Express API: bookings, payments, refunds, reviews, ticket transfer, waitlist ([backend/README.md](backend/README.md)) |
 | `supabase/migrations/` | Database: tables, RLS rules, SQL functions |
 | `supabase/tests/` | SQL checks for the database |
 | `seed/` | Demo data |

@@ -687,4 +687,18 @@ export const ru: Dictionary = {
   "Download PDF": "Скачать PDF",
   "In the window that opens, choose “Save as PDF”.": "В открывшемся окне выберите «Сохранить как PDF».",
   "Do not share this ticket: the booking code is your entry pass.": "Не передавайте этот билет посторонним: код брони служит пропуском.",
+  // Waitlist ("Notify me")
+  "Notify me": "Сообщить мне",
+  "Tell me when tickets are back": "Сообщите, когда появятся билеты",
+  "Sold out now, but tickets often come back when someone cancels or does not pay in time. We will send you one email.": "Сейчас билетов нет, но они часто возвращаются, когда кто-то отменяет бронь или не успевает оплатить. Мы отправим вам одно письмо.",
+  "You are on the list": "Вы в списке ожидания",
+  "You are already on the list": "Вы уже в списке ожидания",
+  "We will email {email} once if tickets come back. Buy fast: the first to pay gets them.": "Если билеты появятся, мы один раз напишем на {email}. Покупайте быстро: билеты достаются тому, кто первым оплатит.",
+  "Something went wrong. Please try again.": "Что-то пошло не так. Попробуйте ещё раз.",
+  "Please enter a valid email.": "Введите корректный email.",
+  "Tickets are available now. You can buy them right away.": "Билеты уже есть в продаже. Можно купить прямо сейчас.",
+  "You are already waiting for too many events.": "Вы уже ждёте слишком много событий.",
+  "We cannot send email right now. Please try again later.": "Сейчас не получается отправлять письма. Попробуйте позже.",
+  "Invalid ticket type": "Неверный тип билета",
+  "Ticket type not found.": "Тип билета не найден.",
 };

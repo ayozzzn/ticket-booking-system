@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, CalendarDays, Clock3, Crown, Loader2, MapPin, S
 import { useCallback, useEffect, useState } from 'react';
 import CheckoutModal from '@/components/CheckoutModal';
 import EventImage from '@/components/EventImage';
+import NotifyMeButton from '@/components/NotifyMeButton';
 import ShowtimesSection from '@/components/ShowtimesSection';
 import EventReviews from '@/components/reviews/EventReviews';
 import TrailerPlayer from '@/components/TrailerPlayer';
@@ -284,18 +285,17 @@ export default function EventDetailPage({ eventId }: EventDetailPageProps) {
                               : formatPrice(tier.price_cents)}
                         </p>
 
-                        <button
-                          type="button"
-                          disabled={soldOut}
-                          onClick={() => setSelectedTier(tier)}
-                          className="rounded-full bg-crimson px-6 py-2.5 text-sm font-semibold text-cream shadow-sm transition hover:-translate-y-0.5 hover:bg-crimson-bright hover:shadow-md disabled:cursor-not-allowed disabled:bg-wine-900/15 disabled:text-wine-900/50 disabled:shadow-none disabled:hover:translate-y-0"
-                        >
-                          {soldOut
-                            ? tr('Unavailable')
-                            : tier.seating === 'reserved'
-                              ? tr('Choose seats')
-                              : tr('Select')}
-                        </button>
+                        {soldOut ? (
+                          <NotifyMeButton tierId={tier.id} title={event.title} detail={tr(tier.name)} />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTier(tier)}
+                            className="rounded-full bg-crimson px-6 py-2.5 text-sm font-semibold text-cream shadow-sm transition hover:-translate-y-0.5 hover:bg-crimson-bright hover:shadow-md"
+                          >
+                            {tier.seating === 'reserved' ? tr('Choose seats') : tr('Select')}
+                          </button>
+                        )}
                       </div>
                     </li>
                   );

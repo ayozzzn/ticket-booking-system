@@ -8,6 +8,7 @@ import { registerPaymentRoutes } from './payments/routes.js';
 import { createGmailMailer } from './mail/gmail.js';
 import { createScriptMailer } from './mail/appsScript.js';
 import { registerTransferRoutes } from './transfers.js';
+import { registerWaitlistRoutes } from './waitlist.js';
 
 const {
   SUPABASE_URL, SUPABASE_ANON_KEY, FRONTEND_ORIGIN, PORT = '3001',
@@ -28,6 +29,7 @@ if (!['sandbox', 'live'].includes(PAYMENT_MODE)) {
 }
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const app = express();
+app.set('trust proxy', 1); // Render has one proxy in front of us: limits count per real visitor IP
 app.disable('x-powered-by');
 app.use(helmet());
 // FRONTEND_ORIGIN: site addresses, comma separated. A "*" stands for one part of a host name, so
@@ -77,17 +79,17 @@ const mailer = MAIL_SCRIPT_URL
   : createGmailMailer({ user: GMAIL_USER, password: GMAIL_APP_PASSWORD });
 const mailVia = MAIL_SCRIPT_URL ? 'Google Apps Script' : 'Gmail SMTP';
 if (!mailer.configured) {
-  console.warn(`Email (${mailVia}) is not set up correctly: ticket transfer is switched off.`);
+  console.warn(`Email (${mailVia}) is not set up correctly: ticket transfer and waitlist emails are switched off.`);
 } else {
   mailer.verify().then(
     () => console.log(`Email: ready (${mailVia})`),
     (err) => console.warn(`Email check failed (${mailVia}):`, err.message),
   );
 }
-const transfers = registerTransferRoutes(app, {
-  db, clientFor, secret: PAYMENT_DB_SECRET, mailer, limited,
-  siteUrl: PUBLIC_SITE_URL || originList.find((o) => !o.includes('*')) || originList[0],
-});
+const siteUrl = PUBLIC_SITE_URL || originList.find((o) => !o.includes('*')) || originList[0];
+const transfers = registerTransferRoutes(app, { db, clientFor, secret: PAYMENT_DB_SECRET, mailer, limited, siteUrl });
+// "Notify me" on sold-out tickets: emails when a booking is cancelled or a hold expires.
+const waitlist = registerWaitlistRoutes(app, { db, secret: PAYMENT_DB_SECRET, mailer, limited, siteUrl });
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'kesh-backend' }));
 // Events with their ticket types. For movies a ticket type with a cinema and time is a session,
@@ -311,4 +313,5 @@ app.use((err, _req, res, _next) => {
 });
 startBackgroundJobs(); // releases expired holds and retries pending refunds every minute
 transfers.startBackgroundJobs(); // retries ticket emails that did not go out
+waitlist.startBackgroundJobs(); // emails the waitlist when tickets come back
 app.listen(Number(PORT), () => console.log(`Kesh backend: http://localhost:${PORT}/api/health (payments: ${PAYMENT_MODE})`));

@@ -34,6 +34,7 @@ If PowerShell blocks npm scripts, use `npm.cmd install` and `npm.cmd run dev`.
 | GET | `/api/bookings/my` | `Authorization: Bearer <Supabase user access token>` |
 | POST | `/api/bookings/transfer` | `{ "code": "BOOKING_CODE", "email": "...", "newName": "...", "newEmail": "...", "lang": "ru" }` |
 | POST | `/api/bookings/my/transfer` | Bearer token, `{ "code": "BOOKING_CODE", "newName": "...", "newEmail": "...", "lang": "ru" }` |
+| POST | `/api/waitlist` | `{ "tierId": "uuid", "email": "...", "lang": "ru" }`, optional Bearer token. Only for a sold-out ticket type or session |
 
 **Warning:** Booking POST endpoints modify live data. Test on a test Supabase project or with designated test bookings. Cancellation uses the existing project's code+email RPC; evaluate that security model before real production use.
 
@@ -62,9 +63,16 @@ If PowerShell blocks npm scripts, use `npm.cmd install` and `npm.cmd run dev`.
 3. The booking gets a new code and the old one stops working. A transferred booking cannot be cancelled or transferred again.
 4. The new code is emailed to the new holder only; the sender never sees it. A failed email is retried (up to 20 times).
 
+## Waitlist ("Notify me")
+1. Run `supabase/migrations/20261207120000_waitlist.sql` (after all older migrations), then `supabase/tests/waitlist_checks.sql`.
+2. A sold-out ticket type or movie session shows **Notify me** instead of the buy button. The visitor leaves an email (filled in when logged in).
+3. When a booking of that ticket type is cancelled or its 10-minute hold expires (or an admin adds capacity), a database trigger marks everyone waiting.
+4. Every minute the server checks the marked entries. If tickets are really free at that moment, each person gets one email with a link to the event; then the entry is finished. A failed email is retried (up to 10 times).
+5. It uses the same email setup as ticket transfer (below). Without email the button answers "We cannot send email right now".
+
 ### Gmail setup
 1. Use a separate Gmail account for the site. Turn on 2-Step Verification, then create an app password (Google Account > Security > App passwords).
-2. Set `GMAIL_USER` and `GMAIL_APP_PASSWORD` in `.env` (or in the hosting settings) and restart. Without them transfer is switched off.
+2. Set `GMAIL_USER` and `GMAIL_APP_PASSWORD` in `.env` (or in the hosting settings) and restart. Without them transfer and waitlist emails are switched off.
 3. The server needs outgoing port 465. Render free web services block SMTP ports: use Apps Script (below).
 4. Gmail limits how many emails an account may send per day; for real traffic use an email service.
 
